@@ -119,8 +119,23 @@ const KROKI = [
     zdanie: '„Teraz ty: 18, 20, 30 i 36.”',
     dobrze: '18 = 2 · 3 · 3<br>20 = 2 · 2 · 5<br>30 = 2 · 3 · 5<br>36 = 2 · 2 · 3 · 3',
     nieIdzie: 'utknęła na 9 albo 15? Suma cyfr dzieli się przez 3, więc dziel przez 3.' },
+  { id: 'nwd-tabliczka', nazwa: 'NWD: tabliczka', czas: '10 min',
+    zdanie: '„NWD to największa liczba, w której tabliczce są obie liczby.”',
+    potem: 'Pokaż na 15 i 21: 15 = 3 · 5, a 21 = 3 · 7. Obie są w tabliczce przez 3, więc NWD = 3. Nic nie dzielimy, szukamy w tabliczce mnożenia. Potem Maja: 12 i 18, 10 i 15, 8 i 12.',
+    dobrze: '6, 5, 4.',
+    nieIdzie: 'nie każ jej dzielić. Zapytaj: „Ile razy 6 daje 12? A ile razy daje 18?”' },
+  { id: 'nwd-sztuczki', nazwa: 'NWD: dwie sztuczki', czas: '5 min',
+    zdanie: '„Gdy mniejsza liczba mieści się w większej równo, to ona jest NWD.”',
+    potem: 'Przykład: NWD(90, 180) = 90, bo 90 · 2 = 180. Druga sztuczka: dwie różne liczby pierwsze mają NWD 1, na przykład 11 i 17. Potem Maja: NWD(25, 50), NWD(7, 13), NWD(8, 24).',
+    dobrze: '25, 1, 8.',
+    nieIdzie: 'zapytaj: „Czy 25 razy coś daje 50?”' },
+  { id: 'prawda-falsz', nazwa: 'Prawda czy fałsz', czas: '5 min',
+    zdanie: '„W prawdzie czy fałszu nigdy nie zostawiasz pustej kratki.”',
+    potem: 'Maja ocenia P albo F: NWD(24, 28) = 4. NWD(50, 100) = 10. NWD(13, 26) = 1.',
+    dobrze: 'P, F (to 50), F (to 13).',
+    nieIdzie: 'gdy nie wie, niech zgadnie. Pusta kratka to zawsze 0 punktów.' },
   { id: 'koniec', nazwa: 'Koniec', koniec: true,
-    zdanie: '„Brawo. Dziś zrobiłaś dwa zadania z klasówki.”',
+    zdanie: '„Brawo. Każda z tych rzeczy to punkty na klasówce.”',
     potem: 'Zrób zdjęcie zeszytu i wyślij je Jackowi.' }
 ];
 
@@ -218,7 +233,7 @@ function rysujWatek(id) {
 function rysuj() {
   let s;
   if (stan.krok === 0) {
-    s = '<div class="tresc"><div class="gdzie"><span>Sobota · 45 minut</span></div>' +
+    s = '<div class="tresc"><div class="gdzie"><span>Lekcja krok po kroku</span></div>' +
       '<div class="wz-karta zdanie duze">Zeszyt, długopis i Maja obok.</div>' +
       '<p>Czytaj jej zdania z ramek. Gdy się zatnie, po 2 minutach podpowiedz i idźcie dalej.' + (zKiro ? ' Gdy coś nie idzie, zapytaj Kiro w polu na dole karty.' : '') + '</p></div>' +
       '<div class="dol">' + przycisk('dalej', 'Zaczynamy', true) + '</div>';
