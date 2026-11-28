@@ -17,7 +17,7 @@
 <link rel="stylesheet" href="jezyk.css">
 <script src="jezyk.js" defer></script>
 <style>
-/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Jeden ekran, jedno zdanie dla Mai. */
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Jeden ekran, jedno zdanie dla Mai. W aplikacji na laptopie pole rozmawia z Kiro. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
 main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
@@ -34,6 +34,26 @@ b { font-weight: 600; }
 .kreska span:nth-child(odd) { text-align: right; padding-right: 12px; }
 .kreska span:nth-child(even) { min-width: 16px; padding-left: 12px; border-left: 2px solid currentColor; }
 textarea.wz-pole { display: block; width: 100%; min-height: 96px; padding: 12px; font-size: 17px; line-height: 24px; resize: none; overflow-y: hidden; }
+/* Pole jak w czacie Kiro: tekst, pod nim mikrofon i strzałka. */
+.pudlo { display: grid; gap: 8px; padding: 12px 12px 12px 16px; }
+.pudlo:focus-within { outline: 2px solid var(--wz-fokus); outline-offset: 1px; }
+.pudlo textarea { display: block; width: 100%; box-sizing: border-box; min-height: 72px; margin: 0; padding: 4px 0 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; resize: none; overflow-y: hidden; }
+.pudlo textarea::placeholder { color: var(--wz-tekst-drugi); }
+.pudlo-dol { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.pudlo-dol .info { flex: 1; min-width: 0; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.pudlo-dol .wz-kolko { --p-wys: 36px; }
+@media (pointer: coarse) { .pudlo-dol .wz-kolko { --p-wys: 48px; } }
+.pudlo.nagrywa { box-shadow: 0 0 0 2px var(--wz-stan-skonczyl); border-color: transparent; }
+.pudlo.nagrywa .mik { --p-tlo: var(--wz-stan-skonczyl); --p-napis: #ffffff; --p-blask: var(--wz-szklo-blask-pelny); }
+.wyslij-k { --p-tlo: color-mix(in srgb, var(--wz-akcent) 16%, var(--wz-karta)); --p-napis: var(--wz-akcent); }
+.watek { display: grid; gap: 12px; }
+.pyt { justify-self: end; max-width: 85%; margin: 0; padding: 12px 16px; border: 1px solid var(--wz-obwodka); border-radius: 18px; background: var(--wz-tlo-drugie); white-space: pre-wrap; overflow-wrap: anywhere; }
+.odp { display: grid; gap: 12px; }
+.odp > * { margin: 0; }
+.odp ul, .odp ol { padding-left: 24px; }
+.odp li + li { margin-top: 4px; }
+.odp.czeka { color: var(--wz-tekst-drugi); }
+.odp.blad { color: var(--wz-blad); }
 main.wz-siatka > .dol {
   grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
@@ -67,7 +87,11 @@ main.wz-siatka > .dol {
 <script>
 'use strict';
 const KLUCZ = 'matma-mai-sobota-2';
-const WSTECZ = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3 5.5 8l5 5"/></svg>';
+const PRZEDROSTEK = 'Z aplikacji lekcji';
+const SVG = (d, w = 2) => '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const WSTECZ = SVG('<path d="M10.5 3 5.5 8l5 5"/>');
+const MIK = SVG('<rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5"/>', 1.6);
+const STRZALKA = SVG('<path d="M8 13.5V2.5M3.5 7 8 2.5 12.5 7"/>');
 const kreska = w => '<div class="kreska">' + w.map(([a, b]) => '<span>' + a + '</span><span>' + b + '</span>').join('') + '</div>';
 
 // Każdy krok: zdanie dla Mai, co dalej, odpowiedź i jedna podpowiedź, gdy nie idzie.
@@ -104,19 +128,91 @@ let stan = {};
 try { stan = JSON.parse(localStorage.getItem(KLUCZ) || '{}') || {}; } catch (e) { stan = {}; }
 if (!Number.isInteger(stan.krok) || stan.krok < 0 || stan.krok > KROKI.length) stan.krok = 0;
 stan.notatki = stan.notatki || {};
+stan.watek = stan.watek || {};
 const q = new URLSearchParams(location.search);
 if (q.has('krok')) stan.krok = Math.max(0, Math.min(KROKI.length, parseInt(q.get('krok'), 10) || 0));
+
+// Aplikacja na laptopie: strona przychodzi z serwera aplikacji, który rozmawia z Kiro. Na iPhonie (strona w sieci) zostaje sama notatka.
+let zKiro = false;
 
 const ekran = document.getElementById('ekran');
 const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(stan)); } catch (e) { } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const przycisk = (akcja, napis, pelny) => '<button class="wz-przycisk' + (pelny ? ' wz-pelny' : '') + '" type="button" data-akcja="' + akcja + '"><span class="t">' + napis + '</span></button>';
 const wstecz = '<button class="wz-przycisk wz-kolko" type="button" data-akcja="cofnij" aria-label="Wróć" data-dymek="Wróć">' + WSTECZ + '</button>';
+const krokTeraz = () => KROKI[stan.krok - 1];
 
 function notatki() {
   let s = 'Matma Mai, ' + new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\n';
-  KROKI.filter(k => !k.koniec).forEach((k, i) => { s += '\n' + (i + 1) + '. ' + k.nazwa + ': ' + ((stan.notatki[k.id] || '').trim() || '–'); });
+  KROKI.filter(k => !k.koniec).forEach((k, i) => {
+    const wyslane = (stan.watek[k.id] || []).map(w => w.pyt).join(' / ');
+    const t = [(stan.notatki[k.id] || '').trim(), wyslane].filter(Boolean).join(' / ');
+    s += '\n' + (i + 1) + '. ' + k.nazwa + ': ' + (t || '–');
+  });
   return s;
+}
+
+// ---------- Odpowiedź Kiro: prosty Markdown, bez stopki ----------
+function bezStopki(t) {
+  const L = String(t || '').split('\n');
+  const i = L.findIndex(l => /^\s*>.*(Mniej, ale lepiej|Less, but better)/i.test(l));
+  let k = i < 0 ? L.length : i;
+  while (k > 0 && i >= 0 && /^\s*>/.test(L[k - 1])) k--;
+  return L.slice(0, k).filter(l => !/^\s*>?\s*—\s*Dieter Rams/.test(l)).join('\n').trim();
+}
+function wiersz(el, t) {
+  // **pogrubienie** i `kod` jako tekst, bez HTML z odpowiedzi.
+  const czesci = String(t).split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  for (const c of czesci) {
+    if (!c) continue;
+    if (/^\*\*[^*]+\*\*$/.test(c)) { const b = document.createElement('b'); b.textContent = c.slice(2, -2); el.appendChild(b); }
+    else el.appendChild(document.createTextNode(c.replace(/^`|`$/g, '').replace(/\*/g, '')));
+  }
+}
+function markdown(t) {
+  const kontener = document.createElement('div');
+  let lista = null, akapit = null;
+  const zamknij = () => { lista = null; akapit = null; };
+  for (let l of bezStopki(t).split('\n')) {
+    l = l.replace(/^\s*>\s?/, '');
+    if (!l.trim()) { zamknij(); continue; }
+    const h = l.match(/^#{1,6}\s+(.*)$/);
+    const p = l.match(/^\s*(?:[-*]|\d+[.)])\s+(.*)$/);
+    if (h) { zamknij(); const e = document.createElement('p'); const b = document.createElement('b'); b.textContent = h[1]; e.appendChild(b); kontener.appendChild(e); continue; }
+    if (p) {
+      akapit = null;
+      if (!lista) { lista = document.createElement(/^\s*\d/.test(l) ? 'ol' : 'ul'); kontener.appendChild(lista); }
+      const li = document.createElement('li'); wiersz(li, p[1]); lista.appendChild(li); continue;
+    }
+    lista = null;
+    if (!akapit) { akapit = document.createElement('p'); kontener.appendChild(akapit); } else akapit.appendChild(document.createTextNode(' '));
+    wiersz(akapit, l.trim());
+  }
+  return [...kontener.childNodes];
+}
+
+// ---------- Rysowanie ----------
+function poleKiro(k) {
+  return '<div class="wz-karta pudlo" data-pudlo="' + k.id + '">' +
+    '<textarea data-pole="' + k.id + '" rows="2" aria-label="Wiadomość do Kiro" placeholder="Jak poszło albo o co zapytać Kiro? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>' +
+    '<div class="pudlo-dol"><span class="info" aria-live="polite"></span>' +
+    '<button class="wz-przycisk wz-kolko mik" type="button" data-akcja="mik" aria-label="Dyktuj" data-dymek="Dyktuj, na końcu powiedz „odbiór”">' + MIK + '</button>' +
+    '<button class="wz-przycisk wz-kolko wyslij-k" type="button" data-akcja="zapytaj" aria-label="Wyślij do Kiro" data-dymek="Wyślij do Kiro (Enter)">' + STRZALKA + '</button>' +
+    '</div></div><div class="watek" data-watek="' + k.id + '"></div>';
+}
+function rysujWatek(id) {
+  const w = ekran.querySelector('[data-watek="' + id + '"]');
+  if (!w) return;
+  w.replaceChildren();
+  for (const x of stan.watek[id] || []) {
+    const p = document.createElement('p'); p.className = 'pyt'; p.textContent = x.pyt; w.appendChild(p);
+    const o = document.createElement('div');
+    o.className = 'wz-karta odp' + (x.stan === 'czeka' ? ' czeka' : x.stan === 'blad' ? ' blad' : '');
+    if (x.odp) o.append(...markdown(x.odp));
+    else { const t = document.createElement('p'); t.textContent = x.stan === 'blad' ? (x.blad || 'Kiro nie odpowiedział. Spróbuj jeszcze raz.') : 'Kiro myśli…'; o.appendChild(t); }
+    if (x.odp && x.stan === 'czeka') { const t = document.createElement('p'); t.className = 'drugi'; t.textContent = 'Kiro jeszcze pisze…'; o.appendChild(t); }
+    w.appendChild(o);
+  }
 }
 
 function rysuj() {
@@ -124,22 +220,26 @@ function rysuj() {
   if (stan.krok === 0) {
     s = '<div class="tresc"><div class="gdzie"><span>Sobota · 45 minut</span></div>' +
       '<div class="wz-karta zdanie duze">Zeszyt, długopis i Maja obok.</div>' +
-      '<p>Czytaj jej zdania z ramek. Gdy się zatnie, po 2 minutach podpowiedz i idźcie dalej.</p></div>' +
+      '<p>Czytaj jej zdania z ramek. Gdy się zatnie, po 2 minutach podpowiedz i idźcie dalej.' + (zKiro ? ' Gdy coś nie idzie, zapytaj Kiro w polu na dole karty.' : '') + '</p></div>' +
       '<div class="dol">' + przycisk('dalej', 'Zaczynamy', true) + '</div>';
   } else {
-    const k = KROKI[stan.krok - 1], n = stan.krok, ile = KROKI.length;
+    const k = krokTeraz(), n = stan.krok, ile = KROKI.length;
     s = '<div class="tresc"><div class="gdzie"><span>' + k.nazwa + (k.czas ? ' · ' + k.czas : '') + '</span>' +
       '<div class="wz-pasek-postepu" role="progressbar" aria-label="Postęp" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + n + '" style="--k-ile:' + (n / ile * 100) + '%"><i></i></div></div>' +
       '<div class="wz-karta zdanie">' + k.zdanie + '</div>' +
       (k.potem ? '<div class="potem">' + k.potem + '</div>' : '');
     if (!k.koniec) {
       s += '<div class="wz-karta dla-ciebie">' + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>' +
-        '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>';
+        (zKiro ? poleKiro(k) : '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>');
+    } else if (zKiro) {
+      s += '<div class="watek" data-watek="koniec"></div>';
     }
-    s += '</div><div class="dol">' + wstecz + (k.koniec ? przycisk('wyslij', 'Wyślij notatki', true) : przycisk('dalej', 'Dalej', true)) + '</div>';
+    s += '</div><div class="dol">' + wstecz + (k.koniec ? przycisk('wyslij', zKiro ? 'Wyślij notatki do Kiro' : 'Wyślij notatki', true) : przycisk('dalej', 'Dalej', true)) + '</div>';
   }
+  if (M.slucha) mowaStop('');
   ekran.innerHTML = s;
   const t = ekran.querySelector('textarea'); if (t) dopasuj(t);
+  if (stan.krok > 0) rysujWatek(krokTeraz().id);
 }
 function dopasuj(t) {
   t.style.height = 'auto';
@@ -152,18 +252,185 @@ function idz(o) {
   const n = stan.krok + o; if (n < 0 || n > KROKI.length) return;
   stan.krok = n; zapisz(); rysuj(); scrollTo(0, 0);
 }
+function info(t) { const e = ekran.querySelector('.pudlo .info'); if (e) e.textContent = t || ''; }
+
+// ---------- Kiro: wysłanie i odpowiedź ----------
+async function zapytaj(id, tekst) {
+  const k = KROKI.find(x => x.id === id) || { nazwa: id };
+  const pyt = tekst.trim();
+  if (!pyt) return;
+  const lista = stan.watek[id] = stan.watek[id] || [];
+  const x = { pyt, odp: '', stan: 'czeka', od: Date.now() };
+  lista.push(x);
+  stan.notatki[id] = ''; zapisz();
+  const p = ekran.querySelector('textarea[data-pole="' + id + '"]'); if (p) { p.value = ''; dopasuj(p); }
+  rysujWatek(id);
+  const tresc = PRZEDROSTEK + ' (Kasia z Mają, krok „' + k.nazwa + '”): ' + pyt + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica. Odpowiedź idzie do okna aplikacji.)';
+  try {
+    const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.blad || 'Kiro nie przyjął wiadomości.');
+    x.od = j.od || x.od; zapisz();
+    sledz(id, x);
+  } catch (e) {
+    Object.assign(x, { stan: 'blad', blad: (e && e.message) || 'Kiro nie odpowiada.' }); zapisz(); rysujWatek(id);
+  }
+}
+const sledzone = new Set();
+function sledz(id, x) {
+  if (sledzone.has(x)) return;
+  sledzone.add(x);
+  const krok = async () => {
+    if (x.stan !== 'czeka') { sledzone.delete(x); return; }
+    if (Date.now() - x.od > 20 * 60000) { Object.assign(x, { stan: 'blad', blad: 'Kiro nie odpowiedział w 20 minut. Zapytaj jeszcze raz.' }); zapisz(); rysujWatek(id); sledzone.delete(x); return; }
+    try {
+      const r = await fetch('/api/odpowiedz?od=' + x.od);
+      if (r.ok) {
+        const j = await r.json();
+        const w = j.wpisy || [];
+        const i = w.findIndex(e => e.t === 'u' && e.x.includes(PRZEDROSTEK) && e.x.includes(x.pyt.slice(0, 40)));
+        if (i >= 0) {
+          const k = w.slice(i + 1).filter(e => e.t === 'k' && e.x.trim());
+          const odp = k.length ? k[k.length - 1].x : '';
+          const koniec = j.stan !== 'pracuje' && k.length > 0;
+          if (odp !== x.odp || koniec) { x.odp = odp; if (koniec) x.stan = 'gotowe'; zapisz(); rysujWatek(id); }
+          if (koniec) { sledzone.delete(x); return; }
+        }
+      }
+    } catch (e) { /* laptop chwilowo nie odpowiada: następna próba za chwilę */ }
+    setTimeout(krok, 2000);
+  };
+  setTimeout(krok, 1500);
+}
+
+// ---------- Mikrofon (Soniox, jak w Kiro Android; koniec słowem „odbiór”) ----------
+const M = { slucha: false, nr: 0 };
+const MOWA_TYPY = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+const zloz = (t) => String(t || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+function slowoKonca(t, s) {
+  const slowa = [...(s.zamknij || []).map(x => [zloz(x), 'zamknij']), ...(s.koniec || []).map(x => [zloz(x), 'wyslij'])].filter(([x]) => x).sort((a, b) => b[0].length - a[0].length);
+  const kawalki = [...String(t).matchAll(/[^\s]+/g)];
+  for (const [fraza, co] of slowa) {
+    const n = fraza.split(' ').length;
+    if (kawalki.length < n) continue;
+    const ogon = kawalki.slice(-n);
+    if (zloz(ogon.map(m => m[0]).join(' ')) === fraza) return { reszta: String(t).slice(0, ogon[0].index).replace(/[\s,;:—–-]+$/u, ''), co };
+  }
+  return null;
+}
+async function mowaStart() {
+  const pole = ekran.querySelector('.pudlo textarea');
+  if (!pole || M.slucha) return;
+  const nr = ++M.nr;
+  Object.assign(M, { slucha: true, pole, id: pole.dataset.pole, baza: pole.value.replace(/\s+$/, '') ? pole.value.replace(/\s+$/, '') + ' ' : '', gotowe: '', start: Date.now(), ostatnio: Date.now(), glos: false, slowa: { koniec: ['odbiór'], zamknij: ['bez odbioru'] }, cisza: 6 });
+  pole.closest('.pudlo').classList.add('nagrywa');
+  info('Słucham… Na końcu powiedz „odbiór”.');
+  let media;
+  try { media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { if (nr === M.nr) mowaStop('Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
+  if (nr !== M.nr || !M.slucha) { media.getTracks().forEach(x => x.stop()); return; }
+  M.media = media;
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(media).connect(an); M.poziom = { ac, an, buf: new Float32Array(an.fftSize) }; } catch (e) { M.poziom = null; }
+  const kolejka = [];
+  let ws = null;
+  try {
+    const typ = MOWA_TYPY.find(x => MediaRecorder.isTypeSupported(x));
+    M.rec = new MediaRecorder(media, typ ? { mimeType: typ } : undefined);
+    M.rec.ondataavailable = (e) => { if (!e.data || !e.data.size) return; if (ws && ws.readyState === 1) ws.send(e.data); else if (!ws || ws.readyState === 0) kolejka.push(e.data); };
+    M.rec.start(100);
+  } catch (e) { mowaStop('Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
+  M.zegar = setInterval(mowaPilnuj, 250);
+  let k;
+  try {
+    const r = await fetch('/api/mowa/klucz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sekundy: 900 }) });
+    k = await r.json();
+    if (!r.ok) throw new Error(k.blad || 'Dyktowanie stoi: rozpoznawanie mowy nie odpowiada.');
+  } catch (e) { if (nr === M.nr) mowaStop((e && e.message) || 'Dyktowanie stoi: brak połączenia z rozpoznawaniem mowy.'); return; }
+  if (nr !== M.nr || !M.slucha) return;
+  if (k.slowaKonca && Array.isArray(k.slowaKonca.koniec)) M.slowa = k.slowaKonca;
+  if (Number(k.ciszaSekundy) >= 2) M.cisza = Number(k.ciszaSekundy);
+  const wProtokole = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(k.klucz);
+  ws = wProtokole ? new WebSocket(k.adres, ['soniox-api-key', k.klucz]) : new WebSocket(k.adres);
+  M.ws = ws;
+  ws.onopen = () => { ws.send(JSON.stringify({ ...(k.konfiguracja || {}), ...(wProtokole ? {} : { api_key: k.klucz }) })); for (const x of kolejka.splice(0)) ws.send(x); };
+  ws.onmessage = (e) => { if (nr === M.nr) mowaWiadomosc(e.data); };
+  ws.onclose = () => { if (nr === M.nr && M.slucha) mowaStop('Rozpoznawanie mowy się rozłączyło. Tekst zostaje.'); };
+}
+function mowaPilnuj() {
+  if (!M.slucha) return;
+  const t = Date.now();
+  if (M.poziom) {
+    try { const { an, buf } = M.poziom; an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s = Math.max(s, Math.abs(buf[i])); if (s > 1500 / 32768) { M.ostatnio = t; M.glos = true; } } catch (e) { M.poziom = null; }
+  }
+  if (t - M.start > 15 * 60000) return mowaStop('Dyktowanie skończyło się samo po 15 minutach.');
+  if (!M.glos) { if (t - M.start > 20000) mowaStop('Nic nie słyszę, więc wyłączyłem mikrofon.'); return; }
+  const zostalo = M.cisza * 1000 - (t - M.ostatnio);
+  if (zostalo <= 0) return mowaStop('Koniec po ciszy. Tekst zostaje w polu.');
+  if (zostalo <= Math.min(5000, M.cisza * 500)) info('Cisza · skończę za ' + Math.ceil(zostalo / 1000) + ' s. Powiedz „odbiór”, żeby wysłać.');
+  else info('Słucham… Na końcu powiedz „odbiór”.');
+}
+function mowaWiadomosc(dane) {
+  let d; try { d = JSON.parse(dane); } catch (e) { return; }
+  if (d.error_code) { if (Number(d.error_code) === 402) mowaStop('Dyktowanie stoi: konto rozpoznawania mowy nie ma już środków.'); return; }
+  let tym = '', slowa = false, koniec = false;
+  for (const t of d.tokens || []) {
+    const x = String((t && t.text) || '');
+    if (x === '<end>') koniec = true;
+    if (!x || /^<\w+>$/.test(x)) continue;
+    slowa = true;
+    if (t.is_final) M.gotowe += x; else tym += x;
+  }
+  if (slowa) { M.glos = true; M.ostatnio = Date.now(); }
+  const caly = (M.baza + (M.gotowe + tym).replace(/\s+/g, ' ').trim());
+  if (koniec && M.gotowe.trim()) {
+    const s = slowoKonca(M.baza + M.gotowe.replace(/\s+/g, ' ').trim(), M.slowa);
+    if (s) { wpiszMowe(s.reszta); return mowaStop('', s.co === 'wyslij'); }
+  }
+  wpiszMowe(caly);
+}
+function wpiszMowe(t) {
+  const p = M.pole;
+  if (!p || !p.isConnected) return;
+  p.value = t;
+  stan.notatki[M.id] = t; zapisz();
+  dopasuj(p); p.scrollTop = p.scrollHeight;
+}
+function mowaStop(zdanie, wyslij) {
+  const bylo = M.slucha;
+  M.slucha = false; M.nr++;
+  clearInterval(M.zegar);
+  try { if (M.rec && M.rec.state !== 'inactive') M.rec.stop(); } catch (e) { }
+  const ws = M.ws; M.ws = null;
+  if (ws) { try { if (ws.readyState === 1) ws.send(''); } catch (e) { } setTimeout(() => { try { ws.close(); } catch (e) { } }, 800); }
+  if (M.media) M.media.getTracks().forEach(x => x.stop());
+  if (M.poziom) { try { M.poziom.ac.close(); } catch (e) { } }
+  Object.assign(M, { media: null, rec: null, poziom: null });
+  const pud = M.pole && M.pole.closest('.pudlo'); if (pud) pud.classList.remove('nagrywa');
+  info(zdanie || '');
+  if (bylo && wyslij && M.pole && M.pole.isConnected) zapytaj(M.id, M.pole.value);
+}
+
+// ---------- Wysłanie notatek na końcu ----------
 async function wyslij(b) {
   const tekst = notatki();
+  if (zKiro) {
+    stan.watek.koniec = stan.watek.koniec || [];
+    return zapytaj('koniec', 'Koniec lekcji. Notatki:\n' + tekst + '\n\nCo z tego wynika i co robimy jutro?');
+  }
   if (navigator.share) { try { await navigator.share({ text: tekst }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   const t = b.querySelector('.t'), stary = t.textContent;
   try { await navigator.clipboard.writeText(tekst); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e) { t.textContent = 'Nie wyszło'; }
   setTimeout(() => { t.textContent = stary; }, 2500);
 }
+
 ekran.addEventListener('click', e => {
   const b = e.target.closest('[data-akcja]'); if (!b) return;
-  if (b.dataset.akcja === 'dalej') idz(1);
-  else if (b.dataset.akcja === 'cofnij') idz(-1);
-  else if (b.dataset.akcja === 'wyslij') wyslij(b);
+  const a = b.dataset.akcja;
+  if (a === 'dalej') idz(1);
+  else if (a === 'cofnij') idz(-1);
+  else if (a === 'wyslij') wyslij(b);
+  else if (a === 'mik') { if (M.slucha) mowaStop(''); else mowaStart(); }
+  else if (a === 'zapytaj') { if (M.slucha) mowaStop(''); const p = ekran.querySelector('.pudlo textarea'); if (p) zapytaj(p.dataset.pole, p.value); }
 });
 ekran.addEventListener('input', e => {
   const t = e.target; if (!t.matches || !t.matches('textarea[data-pole]')) return;
@@ -176,12 +443,28 @@ ekran.addEventListener('input', e => {
     }, 'Przywróć tekst');
   }
 });
+ekran.addEventListener('keydown', e => {
+  const t = e.target;
+  if (zKiro && t.matches && t.matches('.pudlo textarea') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (M.slucha) mowaStop(''); zapytaj(t.dataset.pole, t.value); }
+});
 document.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('textarea'))) return;
   if (e.key === 'ArrowRight') idz(1); else if (e.key === 'ArrowLeft') idz(-1);
 });
 addEventListener('resize', () => { const t = ekran.querySelector('textarea'); if (t) dopasuj(t); });
 rysuj();
+// W aplikacji na laptopie serwer odpowiada na /api/stan: wtedy pole rozmawia z Kiro, a czekające odpowiedzi śledzimy dalej.
+(async () => {
+  try {
+    const r = await fetch('/api/stan', { cache: 'no-store' });
+    const j = r.ok ? await r.json() : null;
+    if (j && j.ok) {
+      zKiro = true;
+      rysuj();
+      for (const [id, lista] of Object.entries(stan.watek)) for (const x of lista) if (x.stan === 'czeka') sledz(id, x);
+    }
+  } catch (e) { /* strona w sieci: bez Kiro */ }
+})();
 </script>
 </body>
 </html>
