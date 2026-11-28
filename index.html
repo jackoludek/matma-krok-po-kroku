@@ -21,7 +21,10 @@
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
 main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
-.tresc { display: grid; gap: 24px; align-content: start; padding: 8px 0 32px; }
+.tresc { display: grid; gap: 40px; align-content: start; padding: 8px 0 40px; }
+.sekcja { display: grid; gap: 8px; }
+.sekcja > * { margin: 0; }
+.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
 .tresc > * { margin: 0; }
 .gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
 .zdanie { font-size: 22px; line-height: 30px; padding: 24px 20px; }
@@ -156,6 +159,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const przycisk = (akcja, napis, pelny) => '<button class="wz-przycisk' + (pelny ? ' wz-pelny' : '') + '" type="button" data-akcja="' + akcja + '"><span class="t">' + napis + '</span></button>';
 const wstecz = '<button class="wz-przycisk wz-kolko" type="button" data-akcja="cofnij" aria-label="Wróć" data-dymek="Wróć">' + WSTECZ + '</button>';
 const krokTeraz = () => KROKI[stan.krok - 1];
+const sekcja = (nazwa, tresc) => '<section class="sekcja"><h2 class="etykieta">' + nazwa + '</h2>' + tresc + '</section>';
 
 function notatki() {
   let s = 'Matma Mai, ' + new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\n';
@@ -241,11 +245,11 @@ function rysuj() {
     const k = krokTeraz(), n = stan.krok, ile = KROKI.length;
     s = '<div class="tresc"><div class="gdzie"><span>' + k.nazwa + (k.czas ? ' · ' + k.czas : '') + '</span>' +
       '<div class="wz-pasek-postepu" role="progressbar" aria-label="Postęp" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + n + '" style="--k-ile:' + (n / ile * 100) + '%"><i></i></div></div>' +
-      '<div class="wz-karta zdanie">' + k.zdanie + '</div>' +
-      (k.potem ? '<div class="potem">' + k.potem + '</div>' : '');
+      sekcja('Powiedz Mai', '<div class="wz-karta zdanie">' + k.zdanie + '</div>') +
+      (k.potem ? sekcja(k.koniec ? 'Ty' : 'Co robicie', '<div class="potem">' + k.potem + '</div>') : '');
     if (!k.koniec) {
-      s += '<div class="wz-karta dla-ciebie">' + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>' +
-        (zKiro ? poleKiro(k) : '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>');
+      s += sekcja('Tylko dla Ciebie', '<div class="wz-karta dla-ciebie">' + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>') +
+        (zKiro ? sekcja('Notatka albo pytanie do Kiro', poleKiro(k)) : '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>');
     } else if (zKiro) {
       s += '<div class="watek" data-watek="koniec"></div>';
     }
