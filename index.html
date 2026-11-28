@@ -32,6 +32,11 @@ main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr 
 .dla-ciebie { display: grid; gap: 12px; background: var(--wz-tlo-drugie); }
 .dla-ciebie > p { margin: 0; }
 .potem { display: grid; gap: 12px; justify-items: start; }
+.rozwin { width: 100%; }
+.rozwin > svg { flex: none; transition: transform var(--wz-czas-zwykly) var(--wz-krzywa-standard); }
+.rozwin[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.dla-ciebie[hidden], .stare[hidden] { display: none !important; }
+.stare { display: grid; gap: 12px; }
 b { font-weight: 600; }
 .kreska { display: inline-grid; grid-template-columns: auto auto; font-size: 22px; line-height: 30px; font-variant-numeric: tabular-nums; }
 .kreska span:nth-child(odd) { text-align: right; padding-right: 12px; }
@@ -95,6 +100,10 @@ const SVG = (d, w = 2) => '<svg viewBox="0 0 16 16" width="16" height="16" fill=
 const WSTECZ = SVG('<path d="M10.5 3 5.5 8l5 5"/>');
 const MIK = SVG('<rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5"/>', 1.6);
 const STRZALKA = SVG('<path d="M8 13.5V2.5M3.5 7 8 2.5 12.5 7"/>');
+const W_DOL = SVG('<path d="M3.5 6 8 10.5 12.5 6"/>');
+// Odpowiedź do zadania Maja widzi na ekranie razem z mamą, więc stoi schowana, aż Kasia ją rozwinie (Jacek, 28.11.2026).
+const rozwiniete = new Set();
+const stareWidac = new Set();
 const kreska = w => '<div class="kreska">' + w.map(([a, b]) => '<span>' + a + '</span><span>' + b + '</span>').join('') + '</div>';
 
 // Każdy krok: zdanie dla Mai, co dalej, odpowiedź i jedna podpowiedź, gdy nie idzie.
@@ -223,15 +232,26 @@ function rysujWatek(id) {
   const w = ekran.querySelector('[data-watek="' + id + '"]');
   if (!w) return;
   w.replaceChildren();
-  for (const x of stan.watek[id] || []) {
-    const p = document.createElement('p'); p.className = 'pyt'; p.textContent = x.pyt; w.appendChild(p);
+  const lista = stan.watek[id] || [];
+  // Widać ostatnie pytanie i odpowiedź, wcześniejsze czekają pod przyciskiem.
+  let stare = null;
+  if (lista.length > 1) {
+    const otw = stareWidac.has(id);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'wz-przycisk wz-wiersz rozwin'; b.dataset.akcja = 'stare'; b.setAttribute('aria-expanded', String(otw));
+    const t = document.createElement('span'); t.className = 't'; t.textContent = 'Wcześniejsze pytania (' + (lista.length - 1) + ')'; b.appendChild(t); b.insertAdjacentHTML('beforeend', W_DOL);
+    w.appendChild(b);
+    stare = document.createElement('div'); stare.className = 'stare'; stare.hidden = !otw; w.appendChild(stare);
+  }
+  lista.forEach((x, nr) => {
+    const cel = stare && nr < lista.length - 1 ? stare : w;
+    const p = document.createElement('p'); p.className = 'pyt'; p.textContent = x.pyt; cel.appendChild(p);
     const o = document.createElement('div');
     o.className = 'wz-karta odp' + (x.stan === 'czeka' ? ' czeka' : x.stan === 'blad' ? ' blad' : '');
     if (x.odp) o.append(...markdown(x.odp));
     else { const t = document.createElement('p'); t.textContent = x.stan === 'blad' ? (x.blad || 'Kiro nie odpowiedział. Spróbuj jeszcze raz.') : 'Kiro myśli…'; o.appendChild(t); }
     if (x.odp && x.stan === 'czeka') { const t = document.createElement('p'); t.className = 'drugi'; t.textContent = 'Kiro jeszcze pisze…'; o.appendChild(t); }
-    w.appendChild(o);
-  }
+    cel.appendChild(o);
+  });
 }
 
 function rysuj() {
@@ -248,7 +268,9 @@ function rysuj() {
       sekcja('Powiedz Mai', '<div class="wz-karta zdanie">' + k.zdanie + '</div>') +
       (k.potem ? sekcja(k.koniec ? 'Ty' : 'Co robicie', '<div class="potem">' + k.potem + '</div>') : '');
     if (!k.koniec) {
-      s += sekcja('Tylko dla Ciebie', '<div class="wz-karta dla-ciebie">' + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>') +
+      const otw = rozwiniete.has(k.id);
+      s += sekcja('Tylko dla Ciebie', '<button class="wz-przycisk wz-wiersz rozwin" type="button" data-akcja="rozwin" aria-expanded="' + otw + '" aria-controls="odp-' + k.id + '"><span class="t">' + (k.dobrze ? 'Odpowiedź i podpowiedź' : 'Podpowiedź') + '</span>' + W_DOL + '</button>' +
+        '<div class="wz-karta dla-ciebie" id="odp-' + k.id + '"' + (otw ? '' : ' hidden') + '>' + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>') +
         (zKiro ? sekcja('Notatka albo pytanie do Kiro', poleKiro(k)) : '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>');
     } else if (zKiro) {
       s += '<div class="watek" data-watek="koniec"></div>';
@@ -448,6 +470,18 @@ ekran.addEventListener('click', e => {
   if (a === 'dalej') idz(1);
   else if (a === 'cofnij') idz(-1);
   else if (a === 'wyslij') wyslij(b);
+  else if (a === 'rozwin') {
+    const k = krokTeraz(); const otw = !rozwiniete.has(k.id);
+    if (otw) rozwiniete.add(k.id); else rozwiniete.delete(k.id);
+    b.setAttribute('aria-expanded', String(otw));
+    const c = document.getElementById(b.getAttribute('aria-controls')); if (c) c.hidden = !otw;
+  }
+  else if (a === 'stare') {
+    const id = b.closest('[data-watek]').dataset.watek; const otw = !stareWidac.has(id);
+    if (otw) stareWidac.add(id); else stareWidac.delete(id);
+    b.setAttribute('aria-expanded', String(otw));
+    const c = b.nextElementSibling; if (c) c.hidden = !otw;
+  }
   else if (a === 'mik') { if (M.slucha) mowaStop(''); else mowaStart(); }
   else if (a === 'zapytaj') { if (M.slucha) mowaStop(''); const p = ekran.querySelector('.pudlo textarea'); if (p) zapytaj(p.dataset.pole, p.value); }
 });
