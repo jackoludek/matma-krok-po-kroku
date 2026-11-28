@@ -17,60 +17,48 @@
 <link rel="stylesheet" href="jezyk.css">
 <script src="jezyk.js" defer></script>
 <style>
-/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Tu tylko układ strony. */
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Jeden ekran, jedno zdanie dla Mai. */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
-[hidden] { display: none !important; }
 main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
-.tresc { display: grid; gap: 24px; align-content: start; padding-bottom: 24px; }
-h1 { margin: 0; font-size: 20px; line-height: 24px; font-weight: 600; }
+.tresc { display: grid; gap: 24px; align-content: start; padding: 8px 0 32px; }
+.tresc > * { margin: 0; }
+.gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.zdanie { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+.zdanie.duze { font-size: 28px; line-height: 36px; }
+.dla-ciebie { display: grid; gap: 12px; background: var(--wz-tlo-drugie); }
+.dla-ciebie > p { margin: 0; }
+.potem { display: grid; gap: 12px; justify-items: start; }
 b { font-weight: 600; }
-.gora { display: grid; gap: 12px; }
-.gora-rzad { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 28px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
-.sekcja { display: grid; gap: 8px; }
-.sekcja > * { margin: 0; }
-.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
-.wz-karta > * { margin: 0; }
-.wz-karta > * + * { margin-top: 12px; }
-.wz-karta ol, .wz-karta ul { padding-left: 24px; }
-.wz-karta li + li { margin-top: 8px; }
-.powiedz { font-size: 20px; line-height: 28px; }
-.karta-odp { background: var(--wz-tlo-drugie); }
-.drugi { color: var(--wz-tekst-drugi); }
-.male { font-size: 13px; line-height: 18px; }
-.plan { list-style: none; padding: 0 !important; }
-.plan li { display: flex; justify-content: space-between; gap: 16px; }
-.rozklad { display: grid; gap: 8px; justify-items: start; }
-.kreska { display: inline-grid; grid-template-columns: auto auto; font-size: 20px; line-height: 28px; font-variant-numeric: tabular-nums; }
+.kreska { display: inline-grid; grid-template-columns: auto auto; font-size: 22px; line-height: 30px; font-variant-numeric: tabular-nums; }
 .kreska span:nth-child(odd) { text-align: right; padding-right: 12px; }
 .kreska span:nth-child(even) { min-width: 16px; padding-left: 12px; border-left: 2px solid currentColor; }
-.wynik { margin: 0; font-weight: 600; }
-.kreski { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
-.ocena .wz-przycisk[data-ocena="sama"] { --p-barwa: var(--wz-stan-pracuje); }
-.ocena .wz-przycisk[data-ocena="pomoc"] { --p-barwa: var(--wz-stan-czeka); }
-.ocena .wz-przycisk[data-ocena="nie"] { --p-barwa: var(--wz-blad); }
 textarea.wz-pole { display: block; width: 100%; min-height: 96px; padding: 12px; font-size: 17px; line-height: 24px; resize: none; overflow-y: hidden; }
-.lista-pomocy { display: grid; gap: 12px; }
-.lista-pomocy .wz-karta > * + * { margin-top: 4px; }
-.podsumowanie { white-space: pre-wrap; }
-.miniatura { display: block; max-width: 100%; max-height: 200px; border: 1px solid var(--wz-obwodka); border-radius: 12px; }
 main.wz-siatka > .dol {
   grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
   margin: 0 calc(-1 * var(--k-m));
   padding: 12px var(--k-m) max(12px, env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--wz-obwodka);
   background: color-mix(in srgb, var(--wz-tlo) 86%, transparent);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
-.dol > .wz-rzad { grid-column: 1 / -1; }
+/* Przyciski na liniach siatki: koło Wróć na środku dwóch kolumn, Dalej do końca treści. */
+.dol > .wz-przycisk { grid-column: 1 / -1; }
+.dol > .wz-kolko { grid-column: 1 / 3; justify-self: center; }
+.dol > .wz-kolko + .wz-pelny { grid-column: 3 / -1; }
 @media (min-width: 600px) {
-  main.wz-siatka > *, .dol > .wz-rzad { grid-column: 2 / 12; }
+  main.wz-siatka > * { grid-column: 3 / 11; }
   main.wz-siatka > .dol { grid-column: 1 / -1; }
+  .dol > .wz-przycisk { grid-column: 3 / 11; }
+  .dol > .wz-kolko { grid-column: 3 / 4; }
+  .dol > .wz-kolko + .wz-pelny { grid-column: 4 / 11; }
 }
 @media (min-width: 1000px) {
-  main.wz-siatka > *, .dol > .wz-rzad { grid-column: 4 / 10; }
+  main.wz-siatka > * { grid-column: 4 / 10; }
   main.wz-siatka > .dol { grid-column: 1 / -1; }
+  .dol > .wz-przycisk { grid-column: 4 / 10; }
+  .dol > .wz-kolko { grid-column: 4 / 5; }
+  .dol > .wz-kolko + .wz-pelny { grid-column: 5 / 10; }
 }
 </style>
 </head>
@@ -78,259 +66,121 @@ main.wz-siatka > .dol {
 <main class="wz-siatka" id="ekran"></main>
 <script>
 'use strict';
-const KLUCZ = 'matma-mai-sobota';
-const OCENY = { sama: 'Sama', pomoc: 'Z pomocą', nie: 'Nie umie' };
-const SVG_WSTECZ = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>';
-const SVG_DALEJ = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>';
+const KLUCZ = 'matma-mai-sobota-2';
+const WSTECZ = '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3 5.5 8l5 5"/></svg>';
+const kreska = w => '<div class="kreska">' + w.map(([a, b]) => '<span>' + a + '</span><span>' + b + '</span>').join('') + '</div>';
 
-function kreska(wiersze, wynik) {
-  return '<div class="rozklad"><div class="kreska">' + wiersze.map(([a, b]) => '<span>' + a + '</span><span>' + b + '</span>').join('') + '</div><p class="wynik">' + wynik + '</p></div>';
-}
-
+// Każdy krok: zdanie dla Mai, co dalej, odpowiedź i jedna podpowiedź, gdy nie idzie.
 const KROKI = [
-  {
-    id: 'pieniadze', nazwa: 'Pieniądze', czas: '5 min',
-    powiedz: '„Masz 20 zł i dzielisz się po równo z Alą. Ile dostaje każda?”',
-    potem: '<p>Potem to samo dla 10 zł, 40 zł i 100 zł.</p><p>Na koniec napisz przy niej <b>20 : 2 = 10</b> i powiedz: „Dzielenie przez 2 to połowa.”</p>',
-    odp: '<p>20 zł → 10 zł<br>10 zł → 5 zł<br>40 zł → 20 zł<br>100 zł → 50 zł</p>',
-    pomoc: [
-      ['Liczy długo albo zgaduje', 'Połóż na stole prawdziwe monety, na przykład 20 zł w złotówkach i dwójkach. Niech rozkłada na dwie kupki, dla siebie i dla Ali. Potem policzcie jedną kupkę.'],
-      ['Gubi się przy 100 zł', 'Powiedz: „100 zł to dziesięć dziesiątek. Połowa to pięć dziesiątek, czyli 50 zł.”'],
-      ['Mówi, że nie umie dzielić', 'Powiedz: „Nie musisz dzielić. Powiedz tylko, ile dostanie każda, gdy dzielicie się po równo.”']
-    ]
-  },
-  {
-    id: 'pierwsze', nazwa: 'Liczby pierwsze', czas: '10 min',
-    powiedz: '„Liczba pierwsza dzieli się tylko przez 1 i przez samą siebie. 1 nie jest pierwsza.”',
-    potem: '<p>Maja wypisuje w zeszycie liczby od 2 do 30. Potem skreśla po kolei:</p><ol><li>kończące się na 0, 2, 4, 6 albo 8, ale 2 zostaje,</li><li>kończące się na 5, ale 5 zostaje,</li><li>te, w których suma cyfr dzieli się przez 3, ale 3 zostaje. Na przykład 21: 2 + 1 = 3, więc skreśla.</li></ol>',
-    odp: '<p>Zostaje 10 liczb: <b>2, 3, 5, 7, 11, 13, 17, 19, 23, 29</b>.</p><p class="drugi male">W trzecim kroku skreśla 9, 21 i 27.</p>',
-    pomoc: [
-      ['Skreśla za dużo albo za mało', 'Idźcie jedną regułą naraz. Najpierw tylko liczby kończące się na 0, 2, 4, 6 albo 8, potem na 5, na końcu suma cyfr.'],
-      ['Skreśliła 2, 3 albo 5', 'Powiedz: „Te trzy zostają. Skreślamy tylko liczby, które się przez nie dzielą.”'],
-      ['Nie wie, jak liczyć sumę cyfr', 'Pokaż na 27: „Dodaj cyfry: 2 + 7 = 9. 9 dzieli się przez 3, więc 27 skreślasz.”'],
-      ['Pyta, czemu 1 nie jest pierwsza', 'Powiedz: „Pierwsza dzieli się przez dwie różne liczby: przez 1 i przez siebie. Jedynka ma tylko jedną.”'],
-      ['Pyta, czemu 9 nie jest pierwsza', 'Powiedz: „Bo 9 = 3 · 3. Nieparzysta to jeszcze nie pierwsza.”']
-    ]
-  },
-  {
-    id: 'sprawdzenie', nazwa: 'Sprawdzenie', czas: '5 min',
-    powiedz: '„Czy 9, 27 i 33 są pierwsze?”',
-    potem: '<p>Potem napisz jej w zeszycie <b>2, 9, 11, 15, 17, 27, 29, 33</b> i powiedz: „Zakreśl liczby pierwsze.”</p>',
-    odp: '<p>9, 27 i 33 nie są pierwsze, bo suma cyfr dzieli się przez 3 (9, 9 i 6).</p><p>Pierwsze są: <b>2, 11, 17, 29</b>.</p><p class="drugi male">W piątek właśnie tu się myliła. Trzy reguły działają do 48: 49 = 7 · 7 też nie jest pierwsza.</p>',
-    pomoc: [
-      ['Zakreśliła 9, 15, 27 albo 33', 'Zapytaj: „Kończy się na 5? Jaka jest suma cyfr?” Niech sama znajdzie regułę, która ją skreśla.'],
-      ['Pominęła 17 albo 29', 'Sprawdźcie razem: „Kończy się na 0, 2, 4, 6 albo 8? Nie. Na 5? Nie. Suma cyfr dzieli się przez 3? Nie.” Trzy razy nie, więc pierwsza.'],
-      ['Nie zakreśliła 2', 'Powiedz: „2 jest pierwsza. To jedyna parzysta liczba pierwsza.”']
-    ]
-  },
-  {
-    id: 'rozklad-pokaz', nazwa: 'Rozkład: pokaz', czas: '5 min',
-    powiedz: '„Rozłożyć liczbę to zapisać ją jako mnożenie samych liczb pierwszych.”',
-    potem: '<p>Pokaż na 12: Ty piszesz, Maja patrzy. Z lewej kreski liczba, z prawej to, przez co dzielisz. Wynik dzielenia piszesz pod liczbą.</p>' + kreska([[12, 2], [6, 2], [3, 3], [1, '']], '12 = 2 · 2 · 3') + '<p>Powiedz: „Dziel przez najmniejszą liczbę, która pasuje: najpierw 2, potem 3, potem 5. Kończysz, gdy z lewej zostanie 1.”</p><p>Potem Maja robi 12 sama, bez patrzenia.</p>',
-    pomoc: [
-      ['Nie wie, ile to 12 : 2', 'Wróć do pieniędzy: „Połowa z 12 zł?”'],
-      ['Nie wie, przez co dzielić', 'Powiedz: „Patrz na liczbę z lewej. Kończy się na 0, 2, 4, 6 albo 8? Dziel przez 2. Suma cyfr dzieli się przez 3? Dziel przez 3. Kończy się na 5? Dziel przez 5.”'],
-      ['Pisze wynik po prawej', 'Powiedz: „Z prawej stoi tylko to, przez co dzielisz. Wynik idzie pod liczbę, z lewej.”'],
-      ['Nie wie, skąd wynik na dole', 'Powiedz: „Przepisz liczby z prawej i postaw między nimi kropki mnożenia: 2 · 2 · 3.”']
-    ]
-  },
-  {
-    id: 'rozklad-sama', nazwa: 'Rozkład: Maja sama', czas: '10 min',
-    powiedz: '„Teraz ty. Rozłóż 18, potem 20, 30 i 36.”',
-    potem: '<p>Każda liczba przy swojej kresce, a pod kreską wynik z kropkami mnożenia.</p>',
-    odp: '<div class="kreski">' + kreska([[18, 2], [9, 3], [3, 3], [1, '']], '18 = 2 · 3 · 3') + kreska([[20, 2], [10, 2], [5, 5], [1, '']], '20 = 2 · 2 · 5') + kreska([[30, 2], [15, 3], [5, 5], [1, '']], '30 = 2 · 3 · 5') + kreska([[36, 2], [18, 2], [9, 3], [3, 3], [1, '']], '36 = 2 · 2 · 3 · 3') + '</div>',
-    pomoc: [
-      ['Utknęła na 9 albo 15', 'Powiedz: „To nie kończy się na 0, 2, 4, 6 ani 8, więc nie przez 2. Policz sumę cyfr: 9, a przy 15 to 1 + 5 = 6. Dzieli się przez 3, więc dziel przez 3.”'],
-      ['Z prawej napisała 4, 6 albo 9', 'Powiedz: „Z prawej stoją tylko 2, 3 i 5. Zamiast przez 4 dziel dwa razy przez 2.”'],
-      ['Pomyliła połowę z 36', 'Na pieniądzach: „30 zł na pół to 15 zł, 6 zł na pół to 3 zł. Razem 18 zł.”'],
-      ['Nie wie, czy ma dobrze', 'Powiedz: „Pomnóż liczby z prawej: 2 · 3 · 3 = 18. Wyszła ta sama liczba? Dobrze.”'],
-      ['Zacięła się na dłużej', 'Po 2 minutach zróbcie razem pierwszy krok, a resztę niech kończy sama.']
-    ]
-  },
-  {
-    id: 'koniec', nazwa: 'Zdjęcie i koniec', czas: '5 min', koniec: true,
-    powiedz: '„Dziś zrobiłaś liczby pierwsze i rozkład. To dwa zadania z klasówki.”',
-    potem: '<p>Zrób zdjęcie zeszytu, wszystkich stron z dziś. Dodaj je niżej i wyślij Jackowi razem z notatkami. AI powie, co jutro.</p>'
-  }
+  { id: 'pieniadze', nazwa: 'Pieniądze', czas: '5 min',
+    zdanie: '„Masz 20 zł i dzielisz się po równo z Alą. Ile dostaje każda?”',
+    potem: 'Potem to samo dla 10, 40 i 100 zł.',
+    dobrze: '10, 5, 20 i 50 zł.',
+    nieIdzie: 'połóż na stole monety i niech rozdzieli je na dwie kupki.' },
+  { id: 'pierwsze', nazwa: 'Liczby pierwsze', czas: '10 min',
+    zdanie: '„Liczba pierwsza dzieli się tylko przez 1 i przez samą siebie.”',
+    potem: 'Maja pisze liczby od 2 do 30. Skreśla te, które kończą się na 0, 2, 4, 5, 6 albo 8, i te, w których suma cyfr dzieli się przez 3. Same 2, 3 i 5 zostają.',
+    dobrze: '2, 3, 5, 7, 11, 13, 17, 19, 23, 29.',
+    nieIdzie: 'pokaż na 27: 2 + 7 = 9, a 9 dzieli się przez 3, więc skreślamy.' },
+  { id: 'sprawdzenie', nazwa: 'Sprawdzenie', czas: '5 min',
+    zdanie: '„Zakreśl liczby pierwsze: 2, 9, 11, 15, 17, 27, 29, 33.”',
+    potem: 'Najpierw napisz jej te liczby w zeszycie.',
+    dobrze: '2, 11, 17, 29.',
+    nieIdzie: 'zapytaj: „Kończy się na 5? Jaka jest suma cyfr?”' },
+  { id: 'rozklad', nazwa: 'Rozkład', czas: '5 min',
+    zdanie: '„Rozłożyć liczbę to zapisać ją jako mnożenie liczb pierwszych.”',
+    potem: '<span>Pokaż na 12. Dziel najpierw przez 2, potem przez 3, potem przez 5, aż zostanie 1.</span>' + kreska([[12, 2], [6, 2], [3, 3], [1, '']]) + '<b>12 = 2 · 2 · 3</b>',
+    nieIdzie: 'nie wie, ile to 12 : 2? Zapytaj: „Połowa z 12 zł?”' },
+  { id: 'rozklad-sama', nazwa: 'Rozkład, Maja sama', czas: '10 min',
+    zdanie: '„Teraz ty: 18, 20, 30 i 36.”',
+    dobrze: '18 = 2 · 3 · 3<br>20 = 2 · 2 · 5<br>30 = 2 · 3 · 5<br>36 = 2 · 2 · 3 · 3',
+    nieIdzie: 'utknęła na 9 albo 15? Suma cyfr dzieli się przez 3, więc dziel przez 3.' },
+  { id: 'koniec', nazwa: 'Koniec', koniec: true,
+    zdanie: '„Brawo. Dziś zrobiłaś dwa zadania z klasówki.”',
+    potem: 'Zrób zdjęcie zeszytu i wyślij je Jackowi.' }
 ];
 
 let stan = {};
 try { stan = JSON.parse(localStorage.getItem(KLUCZ) || '{}') || {}; } catch (e) { stan = {}; }
 if (!Number.isInteger(stan.krok) || stan.krok < 0 || stan.krok > KROKI.length) stan.krok = 0;
-stan.oceny = stan.oceny || {};
 stan.notatki = stan.notatki || {};
-let widok = 'krok';
-let pokazOdp = false;
-let zdjecie = null, zdjecieUrl = '';
-
 const q = new URLSearchParams(location.search);
 if (q.has('krok')) stan.krok = Math.max(0, Math.min(KROKI.length, parseInt(q.get('krok'), 10) || 0));
-if (q.get('widok') === 'pomoc' && stan.krok > 0) widok = 'pomoc';
-if (q.has('odp')) pokazOdp = true;
-
-function zapisz() { try { localStorage.setItem(KLUCZ, JSON.stringify(stan)); } catch (e) { } }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
-
-function podsumowanie() {
-  const dzien = new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
-  let s = 'Matma Mai, ' + dzien + '\n';
-  KROKI.filter(k => !k.koniec).forEach((k, i) => {
-    const o = stan.oceny[k.id];
-    const n = (stan.notatki[k.id] || '').trim();
-    s += '\n' + (i + 1) + '. ' + k.nazwa + ': ' + (o ? OCENY[o] : 'bez oceny') + '.' + (n ? ' ' + n : '');
-  });
-  return s;
-}
-
-function ekranStart() {
-  return '<div class="tresc">' +
-    '<div class="sekcja"><h1>Na dziś: 45 minut</h1><p class="drugi">Potrzebne: zeszyt i długopis.</p></div>' +
-    '<section class="sekcja"><h2 class="etykieta">Plan</h2><div class="wz-karta"><ul class="plan">' +
-      '<li><span>Pieniądze</span><span class="drugi">5 min</span></li>' +
-      '<li><span>Liczby pierwsze</span><span class="drugi">15 min</span></li>' +
-      '<li><span>Rozkład</span><span class="drugi">15 min</span></li>' +
-      '<li><span>Zdjęcie</span><span class="drugi">5 min</span></li>' +
-    '</ul></div></section>' +
-    '<section class="sekcja"><h2 class="etykieta">Jak prowadzić</h2><div class="wz-karta"><ul>' +
-      '<li>Czytaj Mai zdania z karty. Nie musisz tłumaczyć od siebie.</li>' +
-      '<li>Zacięła się? Po 2 minutach podpowiedz i idźcie dalej. Gotowe podpowiedzi są pod „Nie idzie?”.</li>' +
-      '<li>Między częściami 2 minuty przerwy.</li>' +
-      '<li>Po każdym kroku stuknij, jak poszło. Możesz też coś dopisać albo powiedzieć do mikrofonu na klawiaturze.</li>' +
-    '</ul></div></section>' +
-  '</div>' +
-  '<div class="dol"><div class="wz-rzad"><button class="wz-przycisk wz-pelny" type="button" data-akcja="dalej"><span class="t">Zaczynamy</span>' + SVG_DALEJ + '</button></div></div>';
-}
-
-function ekranKrok(k, n) {
-  const ile = KROKI.length;
-  let s = '<div class="tresc">' +
-    '<div class="gora"><div class="gora-rzad"><span>' + n + ' z ' + ile + '</span><span>' + k.czas + '</span></div>' +
-    '<div class="wz-pasek-postepu" role="progressbar" aria-label="Postęp" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + n + '" style="--k-ile:' + (n / ile * 100) + '%"><i></i></div></div>' +
-    '<h1>' + k.nazwa + '</h1>' +
-    '<section class="sekcja"><h2 class="etykieta">Powiedz</h2><div class="wz-karta powiedz">' + k.powiedz + '</div></section>' +
-    '<section class="sekcja"><h2 class="etykieta">' + (k.koniec ? 'Ty' : 'Potem') + '</h2><div class="wz-karta">' + k.potem + '</div></section>';
-  if (k.koniec) {
-    s += '<section class="sekcja"><h2 class="etykieta">Dla Jacka</h2><div class="wz-karta"><p class="podsumowanie">' + esc(podsumowanie()) + '</p>' +
-      (zdjecieUrl ? '<img class="miniatura" src="' + zdjecieUrl + '" alt="Zdjęcie zeszytu">' : '') + '</div>' +
-      '<div class="wz-rzad"><button class="wz-przycisk" type="button" data-akcja="zdjecie"><span class="t">' + (zdjecie ? 'Zmień zdjęcie' : 'Dodaj zdjęcie') + '</span></button>' +
-      '<button class="wz-przycisk" type="button" data-akcja="kopiuj"><span class="t">Kopiuj</span></button></div>' +
-      '<input type="file" accept="image/*" id="plik" hidden></section>';
-  } else {
-    s += '<div class="wz-rzad">' +
-      (k.odp ? '<button class="wz-przycisk" type="button" data-akcja="odp" aria-pressed="' + pokazOdp + '"><span class="t">Odpowiedzi</span></button>' : '') +
-      '<button class="wz-przycisk" type="button" data-akcja="pomoc"><span class="t">Nie idzie?</span></button></div>' +
-      (k.odp && pokazOdp ? '<div class="wz-karta karta-odp">' + k.odp + '</div>' : '') +
-      '<section class="sekcja"><h2 class="etykieta">Jak poszło?</h2><div class="wz-rzad ocena">' +
-      Object.keys(OCENY).map(id => '<button class="wz-przycisk" type="button" data-akcja="ocena" data-ocena="' + id + '" aria-pressed="' + (stan.oceny[k.id] === id) + '"><span class="t">' + OCENY[id] + '</span></button>').join('') +
-      '</div><textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Notatka: jak poszło" placeholder="Wpisz albo stuknij mikrofon na klawiaturze i powiedz">' + esc(stan.notatki[k.id] || '') + '</textarea></section>';
-  }
-  s += '</div><div class="dol"><div class="wz-rzad">' +
-    '<button class="wz-przycisk" type="button" data-akcja="cofnij">' + SVG_WSTECZ + '<span class="t">Cofnij</span></button>' +
-    (k.koniec
-      ? '<button class="wz-przycisk wz-pelny" type="button" data-akcja="wyslij"><span class="t">Wyślij Jackowi</span></button>'
-      : '<button class="wz-przycisk wz-pelny" type="button" data-akcja="dalej"><span class="t">Dalej</span>' + SVG_DALEJ + '</button>') +
-    '</div></div>';
-  return s;
-}
-
-function ekranPomoc(k) {
-  return '<div class="tresc">' +
-    '<div class="gora"><div class="gora-rzad"><button class="wz-przycisk" type="button" data-akcja="wstecz">' + SVG_WSTECZ + '<span class="t">Wstecz</span></button><span>' + k.nazwa + '</span></div></div>' +
-    '<h1>Gdy nie idzie</h1>' +
-    '<div class="lista-pomocy">' + k.pomoc.map(([a, b]) => '<div class="wz-karta"><p><b>' + a + '</b></p><p>' + b + '</p></div>').join('') + '</div>' +
-  '</div>';
-}
 
 const ekran = document.getElementById('ekran');
+const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(stan)); } catch (e) { } };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const przycisk = (akcja, napis, pelny) => '<button class="wz-przycisk' + (pelny ? ' wz-pelny' : '') + '" type="button" data-akcja="' + akcja + '"><span class="t">' + napis + '</span></button>';
+const wstecz = '<button class="wz-przycisk wz-kolko" type="button" data-akcja="cofnij" aria-label="Wróć" data-dymek="Wróć">' + WSTECZ + '</button>';
+
+function notatki() {
+  let s = 'Matma Mai, ' + new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\n';
+  KROKI.filter(k => !k.koniec).forEach((k, i) => { s += '\n' + (i + 1) + '. ' + k.nazwa + ': ' + ((stan.notatki[k.id] || '').trim() || '–'); });
+  return s;
+}
+
+function rysuj() {
+  let s;
+  if (stan.krok === 0) {
+    s = '<div class="tresc"><div class="gdzie"><span>Sobota · 45 minut</span></div>' +
+      '<div class="wz-karta zdanie duze">Zeszyt, długopis i Maja obok.</div>' +
+      '<p>Czytaj jej zdania z ramek. Gdy się zatnie, po 2 minutach podpowiedz i idźcie dalej.</p></div>' +
+      '<div class="dol">' + przycisk('dalej', 'Zaczynamy', true) + '</div>';
+  } else {
+    const k = KROKI[stan.krok - 1], n = stan.krok, ile = KROKI.length;
+    s = '<div class="tresc"><div class="gdzie"><span>' + k.nazwa + (k.czas ? ' · ' + k.czas : '') + '</span>' +
+      '<div class="wz-pasek-postepu" role="progressbar" aria-label="Postęp" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + n + '" style="--k-ile:' + (n / ile * 100) + '%"><i></i></div></div>' +
+      '<div class="wz-karta zdanie">' + k.zdanie + '</div>' +
+      (k.potem ? '<div class="potem">' + k.potem + '</div>' : '');
+    if (!k.koniec) {
+      s += '<div class="wz-karta dla-ciebie">' + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>' +
+        '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>';
+    }
+    s += '</div><div class="dol">' + wstecz + (k.koniec ? przycisk('wyslij', 'Wyślij notatki', true) : przycisk('dalej', 'Dalej', true)) + '</div>';
+  }
+  ekran.innerHTML = s;
+  const t = ekran.querySelector('textarea'); if (t) dopasuj(t);
+}
 function dopasuj(t) {
   t.style.height = 'auto';
-  const max = Math.max(120, Math.round(window.innerHeight * 0.45));
-  const chce = t.scrollHeight + 2;
+  const max = Math.max(120, Math.round(innerHeight * 0.45)), chce = t.scrollHeight + 2;
   t.style.height = Math.min(chce, max) + 'px';
   t.style.overflowY = chce > max ? 'auto' : 'hidden';
   if (document.activeElement === t && t.selectionEnd === t.value.length) t.scrollTop = t.scrollHeight;
 }
-function rysuj() {
-  if (stan.krok === 0) ekran.innerHTML = ekranStart();
-  else if (widok === 'pomoc') ekran.innerHTML = ekranPomoc(KROKI[stan.krok - 1]);
-  else ekran.innerHTML = ekranKrok(KROKI[stan.krok - 1], stan.krok);
-  const t = ekran.querySelector('textarea');
-  if (t) dopasuj(t);
-}
 function idz(o) {
-  const n = stan.krok + o;
-  if (n < 0 || n > KROKI.length) return;
-  stan.krok = n; pokazOdp = false; widok = 'krok';
-  zapisz(); rysuj(); window.scrollTo(0, 0);
+  const n = stan.krok + o; if (n < 0 || n > KROKI.length) return;
+  stan.krok = n; zapisz(); rysuj(); scrollTo(0, 0);
 }
-async function kopiuj(tekst, przycisk) {
-  let ok = false;
-  try { await navigator.clipboard.writeText(tekst); ok = true; } catch (e) {
-    const t = document.createElement('textarea'); t.value = tekst; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
-    document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (e2) { } t.remove();
-  }
-  if (przycisk) {
-    const t = przycisk.querySelector('.t'); const stary = t.textContent;
-    t.textContent = ok ? 'Skopiowane' : 'Nie wyszło';
-    setTimeout(() => { t.textContent = stary; }, 2000);
-  }
+async function wyslij(b) {
+  const tekst = notatki();
+  if (navigator.share) { try { await navigator.share({ text: tekst }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const t = b.querySelector('.t'), stary = t.textContent;
+  try { await navigator.clipboard.writeText(tekst); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e) { t.textContent = 'Nie wyszło'; }
+  setTimeout(() => { t.textContent = stary; }, 2500);
 }
-async function wyslij() {
-  const tekst = podsumowanie();
-  if (navigator.share) {
-    if (zdjecie && navigator.canShare && navigator.canShare({ files: [zdjecie] })) {
-      try { await navigator.share({ text: tekst, files: [zdjecie] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    try { await navigator.share({ text: tekst }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  kopiuj(tekst, ekran.querySelector('[data-akcja="kopiuj"]'));
-}
-
 ekran.addEventListener('click', e => {
   const b = e.target.closest('[data-akcja]'); if (!b) return;
-  const a = b.dataset.akcja;
-  const k = KROKI[stan.krok - 1];
-  if (a === 'dalej') idz(1);
-  else if (a === 'cofnij') idz(-1);
-  else if (a === 'odp') { pokazOdp = !pokazOdp; rysuj(); }
-  else if (a === 'pomoc') { history.pushState({ pomoc: true }, ''); widok = 'pomoc'; rysuj(); window.scrollTo(0, 0); }
-  else if (a === 'wstecz') { if (history.state && history.state.pomoc) history.back(); else { widok = 'krok'; rysuj(); } }
-  else if (a === 'ocena') {
-    stan.oceny[k.id] = b.dataset.ocena; zapisz();
-    b.parentElement.querySelectorAll('[data-ocena]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  }
-  else if (a === 'zdjecie') document.getElementById('plik').click();
-  else if (a === 'kopiuj') kopiuj(podsumowanie(), b);
-  else if (a === 'wyslij') wyslij();
+  if (b.dataset.akcja === 'dalej') idz(1);
+  else if (b.dataset.akcja === 'cofnij') idz(-1);
+  else if (b.dataset.akcja === 'wyslij') wyslij(b);
 });
 ekran.addEventListener('input', e => {
   const t = e.target; if (!t.matches || !t.matches('textarea[data-pole]')) return;
-  const id = t.dataset.pole;
-  const stary = stan.notatki[id] || '';
+  const id = t.dataset.pole, stary = stan.notatki[id] || '';
   stan.notatki[id] = t.value; zapisz(); dopasuj(t);
   if (stary.length - t.value.length >= 40 && window.JezykWygladu && JezykWygladu.cofnij) {
     JezykWygladu.cofnij(() => {
       stan.notatki[id] = stary; zapisz();
-      const p = ekran.querySelector('textarea[data-pole="' + id + '"]');
-      if (p) { p.value = stary; dopasuj(p); }
+      const p = ekran.querySelector('textarea[data-pole="' + id + '"]'); if (p) { p.value = stary; dopasuj(p); }
     }, 'Przywróć tekst');
   }
 });
-ekran.addEventListener('change', e => {
-  if (e.target.id !== 'plik' || !e.target.files || !e.target.files[0]) return;
-  zdjecie = e.target.files[0];
-  if (zdjecieUrl) URL.revokeObjectURL(zdjecieUrl);
-  zdjecieUrl = URL.createObjectURL(zdjecie);
-  rysuj();
-});
-window.addEventListener('popstate', () => { if (widok === 'pomoc') { widok = 'krok'; rysuj(); } });
 document.addEventListener('keydown', e => {
-  if (e.altKey || e.ctrlKey || e.metaKey || widok !== 'krok') return;
-  if (e.target.closest && e.target.closest('textarea, input')) return;
-  if (e.key === 'ArrowRight') idz(1);
-  else if (e.key === 'ArrowLeft') idz(-1);
+  if (e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('textarea'))) return;
+  if (e.key === 'ArrowRight') idz(1); else if (e.key === 'ArrowLeft') idz(-1);
 });
-window.addEventListener('resize', () => { const t = ekran.querySelector('textarea'); if (t) dopasuj(t); });
+addEventListener('resize', () => { const t = ekran.querySelector('textarea'); if (t) dopasuj(t); });
 rysuj();
 </script>
 </body>
