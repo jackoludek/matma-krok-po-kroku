@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Test: głos, kartka, ekran</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikona-32.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="jezyk.css">
+<script src="jezyk.js" defer></script>
+<style>
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Ten sam poziom trudności podany trzy razy: głosem, na kartce i na ekranie. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
+[hidden] { display: none !important; }
+main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
+.tresc { display: grid; gap: 40px; align-content: start; padding: 8px 0 40px; }
+.tresc > * { margin: 0; }
+.sekcja { display: grid; gap: 8px; }
+.sekcja > * { margin: 0; }
+.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
+.gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.wz-karta > * { margin: 0; }
+.wz-karta > * + * { margin-top: 12px; }
+.wz-karta ol, .wz-karta ul { padding-left: 24px; }
+.wz-karta li + li { margin-top: 8px; }
+.duze { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+.dzialanie { text-align: center; font-size: 56px; line-height: 64px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 32px 16px; }
+.slowa { text-align: center; color: var(--wz-tekst-drugi); }
+.wynik-male { text-align: center; font-size: 13px; color: var(--wz-tekst-drugi); }
+input.wz-pole { width: 100%; font-size: 32px; min-height: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.pola { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pola input.wz-pole { font-size: 22px; min-height: 48px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--wz-obwodka); }
+th { font-size: 13px; color: var(--wz-tekst-drugi); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.klucz { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px 16px; font-variant-numeric: tabular-nums; }
+main.wz-siatka > .dol {
+  grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
+  margin: 0 calc(-1 * var(--k-m));
+  padding: 12px var(--k-m) max(12px, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--wz-tlo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 1 / -1; }
+@media (min-width: 600px) { main.wz-siatka > * { grid-column: 3 / 11; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 3 / 11; } }
+@media (min-width: 1000px) { main.wz-siatka > * { grid-column: 4 / 10; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 4 / 10; } }
+</style>
+</head>
+<body>
+<main class="wz-siatka" id="ekran"></main>
+<script>
+'use strict';
+const KLUCZ = 'matma-test-trzech-sposobow';
+// Trzy zestawy o tym samym układzie: łatwe ×2 na start, ×4, połowa, ×6, dzielenie, ×5, ×9, połowa, ×3, dzielenie.
+// Fakty z mnożenia nie powtarzają się między zestawami, więc kolejność nie daje przewagi. Wyniki liczy kod.
+const ZESTAWY = {
+  glos:   [[2,'·',7],[8,'·',4],[18,':',2],[6,'·',8],[36,':',4],[5,'·',6],[9,'·',7],[30,':',2],[3,'·',6],[49,':',7]],
+  kartka: [[2,'·',8],[4,'·',7],[16,':',2],[6,'·',6],[16,':',4],[5,'·',4],[9,'·',6],[34,':',2],[3,'·',8],[64,':',8]],
+  ekran:  [[2,'·',9],[4,'·',6],[14,':',2],[6,'·',7],[21,':',3],[5,'·',7],[8,'·',9],[36,':',2],[3,'·',9],[81,':',9]],
+};
+const wynik = ([a, z, b]) => z === '·' ? a * b : a / b;
+const tekst = ([a, z, b]) => a + ' ' + z + ' ' + b;
+const J = ['zero','jeden','dwa','trzy','cztery','pięć','sześć','siedem','osiem','dziewięć'];
+const N = ['dziesięć','jedenaście','dwanaście','trzynaście','czternaście','piętnaście','szesnaście','siedemnaście','osiemnaście','dziewiętnaście'];
+const D = ['','','dwadzieścia','trzydzieści','czterdzieści','pięćdziesiąt','sześćdziesiąt','siedemdziesiąt','osiemdziesiąt','dziewięćdziesiąt'];
+const slownie = n => n < 10 ? J[n] : n < 20 ? N[n - 10] : D[Math.floor(n / 10)] + (n % 10 ? ' ' + J[n % 10] : '');
+const czytaj = ([a, z, b]) => slownie(a) + (z === '·' ? ' razy ' : ' podzielić przez ') + slownie(b);
+const NAZWY = { glos: 'Głos', kartka: 'Kartka', ekran: 'Ekran' };
+
+let s = {};
+try { s = JSON.parse(localStorage.getItem(KLUCZ) || '{}') || {}; } catch (e) { s = {}; }
+s.krok = Number.isInteger(s.krok) ? s.krok : 0; s.glos = s.glos || []; s.ekran = s.ekran || []; s.kartka = s.kartka || {};
+const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(s)); } catch (e) { } };
+const ekranEl = document.getElementById('ekran');
+const przycisk = (a, t, p) => '<button class="wz-przycisk' + (p ? ' wz-pelny' : '') + '" type="button" data-a="' + a + '"><span class="t">' + t + '</span></button>';
+const sekcja = (n, t) => '<section class="sekcja"><h2 class="etykieta">' + n + '</h2>' + t + '</section>';
+const pasek = (n, ile) => '<div class="wz-pasek-postepu" role="progressbar" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + n + '" style="--k-ile:' + (n / ile * 100) + '%"><i></i></div>';
+let start = 0;
+
+function wyniki() {
+  const g = s.glos.filter(x => x.ok).length, e = s.ekran.filter(x => x.ok).length;
+  const k = Number.isFinite(s.kartka.dobrze) ? s.kartka.dobrze : null;
+  const sek = l => l.length ? Math.round(l.reduce((a, x) => a + x.ms, 0) / 1000) : null;
+  return { glos: { dobrze: g, sek: sek(s.glos) }, kartka: { dobrze: k, sek: Number.isFinite(s.kartka.min) ? Math.round(s.kartka.min * 60) : null }, ekran: { dobrze: e, sek: sek(s.ekran) } };
+}
+function wniosek(w) {
+  const l = Object.entries(w).filter(([, v]) => v.dobrze !== null);
+  if (l.length < 3) return 'Zrób wszystkie trzy części, żeby porównać.';
+  const max = Math.max(...l.map(([, v]) => v.dobrze)), min = Math.min(...l.map(([, v]) => v.dobrze));
+  const najgorzej = l.filter(([, v]) => v.dobrze === min).map(([k]) => NAZWY[k].toLowerCase());
+  if (max - min < 3) return 'Wyniki są podobne. Kłopot leży raczej w samej tabliczce, a nie w sposobie podania. Ćwiczcie słabe działania w Tabliczce.';
+  let t = 'Wyraźna różnica: najgorzej ' + najgorzej.join(' i ') + '. ';
+  if (najgorzej.includes('kartka')) t += 'Jutro daj kartkę jeszcze raz, ale zakryj resztę i odsłaniaj po jednym rzędzie. Gdy wtedy idzie lepiej, przeszkadza nadmiar liczb naraz. ';
+  if (najgorzej.includes('głos')) t += 'Przy pytaniach ustnych pisz działanie na kartce albo daj jej je zapisać. Gdy wtedy idzie lepiej, kłopot leży w trzymaniu liczb w głowie. ';
+  return t + 'Powtórz test w innym dniu, a wynik będzie pewniejszy.';
+}
+function podsumowanie() {
+  const w = wyniki(); const f = (v) => (v.dobrze === null ? '–' : v.dobrze + ' z 10') + (v.sek ? ', ' + v.sek + ' s' : '');
+  const zle = s.glos.filter(x => !x.ok).map(x => x.d + (x.nie ? ' (nie wie)' : '')).concat(s.ekran.filter(x => !x.ok).map(x => x.d + ' = ' + (x.wpis || '–')));
+  return 'Test trzech sposobów, ' + new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + ':\nGłos: ' + f(w.glos) + '\nKartka: ' + f(w.kartka) + '\nEkran: ' + f(w.ekran) + (zle.length ? '\nBłędy (głos i ekran): ' + zle.join(', ') : '') + (s.kartka.uwagi ? '\nUwagi: ' + s.kartka.uwagi : '');
+}
+
+function rysuj() {
+  let t = '', dol = '';
+  const k = s.krok;
+  if (k === 0) {
+    t = '<div class="tresc"><div class="gdzie"><span>Około 15 minut</span></div>' +
+      sekcja('Po co', '<div class="wz-karta duze">Sprawdzimy, czy Mai łatwiej, gdy słyszy, widzi na kartce, czy na ekranie.</div>') +
+      sekcja('Jak', '<div class="wz-karta"><ol><li>Głos: czytasz 10 działań, Maja odpowiada słowami.</li><li>Kartka: Maja pisze 10 działań na wydruku.</li><li>Ekran: Maja wpisuje 10 działań w telefonie.</li></ol><p>Poziom trudności jest ten sam, ale liczby są inne. Między częściami 2 minuty przerwy. Bez podpowiedzi i bez mówienia, czy dobrze.</p></div>') + '</div>';
+    dol = przycisk('dalej', 'Zaczynamy', true);
+  } else if (k === 1) {
+    const i = s.glos.length, d = ZESTAWY.glos[i];
+    if (!d) { s.krok = 2; zapisz(); return rysuj(); }
+    t = '<div class="tresc"><div class="gdzie"><span>1. Głos · ' + (i + 1) + ' z 10</span>' + pasek(i, 10) + '</div>' +
+      sekcja('Przeczytaj Mai, nie pokazuj ekranu', '<div class="wz-karta"><p class="dzialanie">' + tekst(d) + '</p><p class="slowa">„' + czytaj(d) + '”</p><p class="wynik-male">Dobrze: ' + wynik(d) + '</p></div>') + '</div>';
+    dol = '<div class="wz-rzad">' + przycisk('nie-wie', 'Nie wie') + przycisk('zle', 'Źle') + przycisk('dobrze', 'Dobrze', true) + '</div>';
+    start = performance.now();
+  } else if (k === 2) {
+    const kl = ZESTAWY.kartka.map(d => '<span>' + tekst(d) + ' = <b>' + wynik(d) + '</b></span>').join('');
+    t = '<div class="tresc"><div class="gdzie"><span>2. Kartka</span>' + pasek(10, 30) + '</div>' +
+      sekcja('Ty', '<div class="wz-karta"><p>Daj Mai wydrukowaną kartkę i zanotuj, ile minut pisała. Bez drukarki przepisz działania z odpowiedzi poniżej na zwykłą kartkę.</p><p><a href="test-kartka.pdf" target="_blank" rel="noopener">Kartka do wydruku (PDF)</a></p></div>') +
+      sekcja('Odpowiedzi do sprawdzenia', '<div class="wz-karta klucz">' + kl + '</div>') +
+      sekcja('Wynik z kartki', '<div class="pola"><label class="wz-pole-z-nazwa"><span>Dobrze (z 10)</span><input class="wz-pole" id="k-dobrze" inputmode="numeric" value="' + (Number.isFinite(s.kartka.dobrze) ? s.kartka.dobrze : '') + '"></label><label class="wz-pole-z-nazwa"><span>Ile minut</span><input class="wz-pole" id="k-min" inputmode="decimal" value="' + (Number.isFinite(s.kartka.min) ? s.kartka.min : '') + '"></label></div><textarea class="wz-pole" id="k-uwagi" rows="2" style="font-size:17px;min-height:72px;padding:12px" placeholder="Co zauważyłaś? Wpisz albo powiedz.">' + (s.kartka.uwagi || '') + '</textarea>') + '</div>';
+    dol = przycisk('dalej', 'Dalej', true);
+  } else if (k === 3) {
+    t = '<div class="tresc"><div class="gdzie"><span>3. Ekran</span>' + pasek(20, 30) + '</div>' +
+      sekcja('Ty', '<div class="wz-karta duze">Podaj telefon Mai. Ona wpisuje wynik i stuka Dalej. Nic nie podpowiadaj.</div>') + '</div>';
+    dol = przycisk('dalej', 'Maja zaczyna', true);
+  } else if (k === 4) {
+    const i = s.ekran.length, d = ZESTAWY.ekran[i];
+    if (!d) { s.krok = 5; zapisz(); return rysuj(); }
+    t = '<div class="tresc"><div class="gdzie"><span>' + (i + 1) + ' z 10</span>' + pasek(i, 10) + '</div>' +
+      '<div class="wz-karta"><p class="dzialanie">' + tekst(d) + ' =</p></div>' +
+      '<input class="wz-pole" id="wpis" inputmode="numeric" autocomplete="off" aria-label="Wynik"></div>';
+    dol = przycisk('wpis', 'Dalej', true);
+    start = performance.now();
+  } else {
+    const w = wyniki(); const f = v => v.dobrze === null ? '–' : v.dobrze + ' z 10';
+    t = '<div class="tresc"><div class="gdzie"><span>Wynik</span></div>' +
+      sekcja('Ile dobrze', '<div class="wz-karta"><table><thead><tr><th>Sposób</th><th>Dobrze</th><th>Czas</th></tr></thead><tbody>' +
+        ['glos', 'kartka', 'ekran'].map(x => '<tr><td>' + NAZWY[x] + '</td><td>' + f(w[x]) + '</td><td>' + (w[x].sek ? w[x].sek + ' s' : '–') + '</td></tr>').join('') + '</tbody></table></div>') +
+      sekcja('Co z tego wynika', '<div class="wz-karta"><p>' + wniosek(w) + '</p></div>') + '</div>';
+    dol = '<div class="wz-rzad">' + przycisk('od-nowa', 'Od nowa') + przycisk('wyslij', 'Wyślij do Kiro', true) + '</div>';
+  }
+  ekranEl.innerHTML = t + '<div class="dol">' + dol + '</div>';
+  const p = document.getElementById('wpis'); if (p) p.focus();
+}
+function zapiszKartke() {
+  const n = v => { const x = parseFloat(String(v).replace(',', '.')); return Number.isFinite(x) ? x : null; };
+  const d = n(document.getElementById('k-dobrze').value);
+  s.kartka = { dobrze: d === null ? null : Math.max(0, Math.min(10, Math.round(d))), min: n(document.getElementById('k-min').value), uwagi: document.getElementById('k-uwagi').value.trim() };
+  zapisz();
+}
+async function wyslij(b) {
+  const t = b.querySelector('.t'), tekstWyniku = podsumowanie();
+  try {
+    const st = await fetch('/api/stan', { cache: 'no-store' }); const j = st.ok ? await st.json() : null;
+    if (!(j && j.ok)) throw 0;
+    const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc: 'Z aplikacji lekcji (Kasia z Mają, krok „Test trzech sposobów”): ' + tekstWyniku + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica.)' }) });
+    if (!r.ok) throw 0;
+    t.textContent = 'Wysłane do Kiro';
+  } catch (e) {
+    if (navigator.share) { try { await navigator.share({ text: tekstWyniku }); return; } catch (e2) { if (e2.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(tekstWyniku); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e3) { t.textContent = 'Nie wyszło'; }
+  }
+}
+function wpisz() {
+  const p = document.getElementById('wpis'); if (!p) return;
+  const v = p.value.trim(); if (!v) { p.focus(); return; }
+  const d = ZESTAWY.ekran[s.ekran.length];
+  s.ekran.push({ d: tekst(d), wpis: v, ok: Number(v) === wynik(d), ms: Math.round(performance.now() - start) }); zapisz(); rysuj();
+}
+ekranEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'dalej') { if (s.krok === 2) zapiszKartke(); s.krok++; zapisz(); rysuj(); scrollTo(0, 0); }
+  else if (a === 'dobrze' || a === 'zle' || a === 'nie-wie') {
+    const d = ZESTAWY.glos[s.glos.length];
+    s.glos.push({ d: tekst(d), ok: a === 'dobrze', nie: a === 'nie-wie', ms: Math.round(performance.now() - start) }); zapisz(); rysuj();
+  }
+  else if (a === 'wpis') wpisz();
+  else if (a === 'wyslij') wyslij(b);
+  else if (a === 'od-nowa') {
+    const stary = JSON.stringify(s);
+    s = { krok: 0, glos: [], ekran: [], kartka: {} }; zapisz(); rysuj();
+    if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => { s = JSON.parse(stary); zapisz(); rysuj(); }, 'Cofnij');
+  }
+});
+ekranEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'wpis') { e.preventDefault(); wpisz(); } });
+ekranEl.addEventListener('input', e => { if (e.target.id && e.target.id.startsWith('k-')) zapiszKartke(); });
+rysuj();
+</script>
+</body>
+</html>
