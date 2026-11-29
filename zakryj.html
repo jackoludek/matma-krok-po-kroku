@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Zakryj, napisz, sprawdź</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikona-32.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="jezyk.css">
+<script src="jezyk.js" defer></script>
+<style>
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Zakryj, napisz, sprawdź: wzór na ekranie, pisanie w zeszycie. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
+[hidden] { display: none !important; }
+main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
+.tresc { display: grid; gap: 40px; align-content: start; padding: 8px 0 40px; }
+.tresc > * { margin: 0; }
+.sekcja { display: grid; gap: 8px; }
+.sekcja > * { margin: 0; }
+.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
+.gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.wz-karta > * { margin: 0; }
+.wz-karta > * + * { margin-top: 12px; }
+.wz-karta ol, .wz-karta ul { padding-left: 24px; }
+.wz-karta li + li { margin-top: 8px; }
+.duze { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+.dzialanie { text-align: center; font-size: 56px; line-height: 64px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 32px 16px; }
+.slowa { text-align: center; color: var(--wz-tekst-drugi); }
+main.wz-siatka > .dol {
+  grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
+  margin: 0 calc(-1 * var(--k-m));
+  padding: 12px var(--k-m) max(12px, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--wz-tlo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 1 / -1; }
+@media (min-width: 600px) { main.wz-siatka > * { grid-column: 3 / 11; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 3 / 11; } }
+@media (min-width: 1000px) { main.wz-siatka > * { grid-column: 4 / 10; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 4 / 10; } }
+a.wz-przycisk { text-decoration: none; }
+.wz-wiersz.cichy { --p-wys: 48px; }
+</style>
+</head>
+<body>
+<main class="wz-siatka" id="ekran"></main>
+<script>
+'use strict';
+// Zakryj, napisz, sprawdź (Cover-Copy-Compare) bez drukarki: ekran pokazuje wzór i go chowa, Maja pisze w zeszycie i sama sprawdza.
+// Metoda z najlepszymi dowodami na przeniesienie z ekranu na papier (raporty Gemini Deep Research, 28.11.2026).
+const KLUCZ = 'matma-zakryj';
+const P = [
+  ['·', 8, 4, '2 · 8 = 16, potem 16 + 16'], ['·', 4, 7, '2 · 7 = 14, potem 14 + 14'], ['·', 6, 8, '5 · 8 = 40, potem + 8'],
+  ['·', 6, 7, '5 · 7 = 35, potem + 7'], ['·', 9, 7, '10 · 7 = 70, potem − 7 (6 + 3 = 9)'], ['·', 9, 6, '10 · 6 = 60, potem − 6 (5 + 4 = 9)'],
+  ['·', 4, 9, '10 · 4 = 40, potem − 4'], ['·', 6, 6, '5 · 6 = 30, potem + 6'], [':', 18, 2, 'jak 18 zł: 10 zł i 8 zł, po 5 i 4'],
+  [':', 30, 2, 'jak 30 zł: 20 zł i 10 zł, po 10 i 5'], [':', 36, 2, 'jak 36 zł: 30 zł i 6 zł, po 15 i 3'],
+  [':', 32, 4, 'połowa z 32 to 16, połowa z 16'], [':', 42, 6, 'ile razy 6 daje 42? 5 · 6 = 30, do 42 brakuje 12, czyli jeszcze 2 · 6'],
+];
+const wynik = ([z, a, b]) => z === '·' ? a * b : a / b;
+const tekst = ([z, a, b]) => a + ' ' + z + ' ' + b;
+const nowy = () => ({ faza: 'start', kolejka: P.map((_, i) => i), poz: 0, bledy: [], znowu: false });
+let s; try { s = JSON.parse(localStorage.getItem(KLUCZ) || 'null') || nowy(); } catch (e) { s = nowy(); }
+const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(s)); } catch (e) { } };
+const ekranEl = document.getElementById('ekran');
+const przycisk = (a, t, p) => '<button class="wz-przycisk' + (p ? ' wz-pelny' : '') + '" type="button" data-a="' + a + '"><span class="t">' + t + '</span></button>';
+const wroc = '<a class="wz-przycisk" href="index.html"><span class="t">Wróć</span></a>';
+const sekcja = (n, t) => '<section class="sekcja"><h2 class="etykieta">' + n + '</h2>' + t + '</section>';
+function podsumowanie() {
+  return 'Zakryj, napisz, sprawdź: za pierwszym razem dobrze ' + (P.length - s.bledy.length) + ' z ' + P.length + '.' + (s.bledy.length ? ' Poprawiała: ' + s.bledy.map(i => tekst(P[i])).join(', ') + '.' : '');
+}
+function rysuj() {
+  let t = '', dol = '';
+  const ile = s.kolejka.length;
+  if (s.faza !== 'start' && s.poz >= ile) s.faza = 'koniec';
+  const p = P[s.kolejka[s.poz]];
+  const gora = '<div class="gdzie"><span>' + Math.min(s.poz + 1, ile) + ' z ' + ile + '</span><div class="wz-pasek-postepu" role="progressbar" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + s.poz + '" style="--k-ile:' + (s.poz / ile * 100) + '%"><i></i></div></div>';
+  if (s.faza === 'start') {
+    t = sekcja('Potrzebne: zeszyt i długopis', '<div class="wz-karta duze">Popatrz, zakryj, napisz w zeszycie z pamięci i sprawdź sama.</div>') +
+      sekcja('Dla mamy albo taty', '<div class="wz-karta"><p>Maja stuka sama. Przy błędzie skreśla w zeszycie i pisze jeszcze raz, a to działanie wraca też na końcu. Około 5–8 minut.</p></div>');
+    dol = '<div class="wz-rzad">' + wroc + przycisk('dalej', 'Zaczynamy', true) + '</div>';
+  } else if (s.faza === 'patrz') {
+    t = gora + sekcja(s.znowu ? 'Jeszcze raz: popatrz i zapamiętaj' : 'Popatrz i zapamiętaj', '<div class="wz-karta"><p class="dzialanie">' + tekst(p) + ' = ' + wynik(p) + '</p><p class="slowa">' + p[3] + '</p></div>');
+    dol = przycisk('zakryj', 'Zakrywam', true);
+  } else if (s.faza === 'pisz') {
+    t = gora + sekcja('Napisz w zeszycie z pamięci', '<div class="wz-karta"><p class="dzialanie">' + tekst(p) + ' = ?</p></div>');
+    dol = przycisk('sprawdz', 'Sprawdzam', true);
+  } else if (s.faza === 'sprawdz') {
+    t = gora + sekcja('Masz w zeszycie tak samo?', '<div class="wz-karta"><p class="dzialanie">' + tekst(p) + ' = ' + wynik(p) + '</p></div>');
+    dol = '<div class="wz-rzad">' + przycisk('nie', 'Inaczej') + przycisk('tak', 'Tak samo', true) + '</div>';
+  } else {
+    t = sekcja('Koniec', '<div class="wz-karta duze">Brawo. Za pierwszym razem dobrze ' + (P.length - s.bledy.length) + ' z ' + P.length + '.</div>') +
+      (s.bledy.length ? sekcja('Poprawiała', '<div class="wz-karta"><p>' + s.bledy.map(i => tekst(P[i]) + ' = ' + wynik(P[i])).join('<br>') + '</p></div>') : '') +
+      '<button class="wz-przycisk wz-wiersz cichy" type="button" data-a="od-nowa"><span class="t">Jeszcze raz od początku</span></button>';
+    dol = '<div class="wz-rzad">' + wroc + przycisk('wyslij', 'Wyślij do Kiro', true) + '</div>';
+  }
+  ekranEl.innerHTML = '<div class="tresc">' + t + '</div><div class="dol">' + dol + '</div>';
+}
+async function wyslij(b) {
+  const t = b.querySelector('.t'), w = podsumowanie();
+  try {
+    const st = await fetch('/api/stan', { cache: 'no-store' }); const j = st.ok ? await st.json() : null;
+    if (!(j && j.ok)) throw 0;
+    const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc: 'Z aplikacji lekcji (Kasia z Mają, krok „Zakryj, napisz, sprawdź”): ' + w + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica.)' }) });
+    if (!r.ok) throw 0;
+    t.textContent = 'Wysłane do Kiro';
+  } catch (e) {
+    if (navigator.share) { try { await navigator.share({ text: w }); return; } catch (e2) { if (e2.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(w); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e3) { t.textContent = 'Nie wyszło'; }
+  }
+}
+ekranEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, i = s.kolejka[s.poz];
+  if (a === 'wyslij') return wyslij(b);
+  if (a === 'dalej') s.faza = 'patrz';
+  else if (a === 'zakryj') s.faza = 'pisz';
+  else if (a === 'sprawdz') s.faza = 'sprawdz';
+  else if (a === 'tak') { s.poz++; s.faza = 'patrz'; s.znowu = false; }
+  else if (a === 'nie') { if (!s.bledy.includes(i)) { s.bledy.push(i); s.kolejka.push(i); } s.faza = 'patrz'; s.znowu = true; }
+  else if (a === 'od-nowa') {
+    const stary = JSON.stringify(s); s = nowy();
+    if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => { s = JSON.parse(stary); zapisz(); rysuj(); }, 'Cofnij');
+  }
+  zapisz(); rysuj(); scrollTo(0, 0);
+});
+rysuj();
+</script>
+</body>
+</html>

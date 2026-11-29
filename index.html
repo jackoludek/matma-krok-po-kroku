@@ -33,6 +33,8 @@ main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr 
 .dla-ciebie > p { margin: 0; }
 .potem { display: grid; gap: 12px; justify-items: start; }
 .rozwin { width: 100%; }
+a.wz-przycisk { text-decoration: none; }
+.linki { display: grid; gap: 8px; }
 .rozwin > svg { flex: none; transition: transform var(--wz-czas-zwykly) var(--wz-krzywa-standard); }
 .rozwin[aria-expanded="true"] > svg { transform: rotate(180deg); }
 .dla-ciebie[hidden], .stare[hidden] { display: none !important; }
@@ -268,7 +270,10 @@ function rysuj() {
   if (stan.krok === 0) {
     s = '<div class="tresc"><div class="gdzie"><span>Lekcja krok po kroku</span></div>' +
       '<div class="wz-karta zdanie duze">Zeszyt, długopis i Maja obok.</div>' +
-      '<p>Maja czyta zdania z ramek sama, a działania dostaje na piśmie. Nie odpytuj jej głosem w trakcie pracy. Gdy się zatnie, po 2 minutach pokaż podpowiedź i idźcie dalej.' + (zKiro ? ' Gdy coś nie idzie, zapytaj Kiro w polu na dole karty.' : '') + '</p></div>' +
+      '<p>Maja czyta zdania z ramek sama, a działania dostaje na piśmie. Nie odpytuj jej głosem w trakcie pracy. Gdy się zatnie, po 2 minutach pokaż podpowiedź i idźcie dalej.' + (zKiro ? ' Gdy coś nie idzie, zapytaj Kiro w polu na dole karty.' : '') + '</p>' +
+      sekcja('Krótkie ćwiczenia osobno', '<div class="linki">' +
+        '<a class="wz-przycisk wz-wiersz" href="rozpoznaj.html"><span class="t">Rozpoznaj zadanie</span><span class="drugi">5 min</span></a>' +
+        '<a class="wz-przycisk wz-wiersz" href="zakryj.html"><span class="t">Zakryj, napisz, sprawdź</span><span class="drugi">5–8 min</span></a></div>') + '</div>' +
       '<div class="dol">' + przycisk('dalej', 'Zaczynamy', true) + '</div>';
   } else {
     const k = krokTeraz(), n = stan.krok, ile = KROKI.length;

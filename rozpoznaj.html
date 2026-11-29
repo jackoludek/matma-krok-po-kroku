@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Rozpoznaj zadanie</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikona-32.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="jezyk.css">
+<script src="jezyk.js" defer></script>
+<style>
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Rozpoznaj zadanie: temat bez liczenia. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
+[hidden] { display: none !important; }
+main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
+.tresc { display: grid; gap: 40px; align-content: start; padding: 8px 0 40px; }
+.tresc > * { margin: 0; }
+.sekcja { display: grid; gap: 8px; }
+.sekcja > * { margin: 0; }
+.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
+.gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.wz-karta > * { margin: 0; }
+.wz-karta > * + * { margin-top: 12px; }
+.wz-karta ol, .wz-karta ul { padding-left: 24px; }
+.wz-karta li + li { margin-top: 8px; }
+.duze { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+main.wz-siatka > .dol {
+  grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
+  margin: 0 calc(-1 * var(--k-m));
+  padding: 12px var(--k-m) max(12px, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--wz-tlo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 1 / -1; }
+@media (min-width: 600px) { main.wz-siatka > * { grid-column: 3 / 11; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 3 / 11; } }
+@media (min-width: 1000px) { main.wz-siatka > * { grid-column: 4 / 10; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 4 / 10; } }
+.wybor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-odstep); }
+.zadanie { font-size: 19px; line-height: 28px; }
+.zadanie u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.dla-ciebie { display: grid; gap: 8px; background: var(--wz-tlo-drugie); }
+a.wz-przycisk { text-decoration: none; }
+.wz-wiersz.cichy { --p-wys: 48px; }
+</style>
+</head>
+<body>
+<main class="wz-siatka" id="ekran"></main>
+<script>
+'use strict';
+// Rozpoznaj zadanie (Jacek, 29.11.2026): Maja przewija zadania z klasówek próbnych D i E i tylko wskazuje, jaki to temat,
+// bez liczenia. Uczy podkreślać słowo polecenia i kolejności na klasówce: najpierw pewne, na koniec to, czego nie robiliśmy.
+const KLUCZ = 'matma-rozpoznaj';
+const TEMATY = {
+  cechy: { nazwa: 'Na co się dzieli', rada: 'Ostatnia cyfra i suma cyfr. Robisz to najpierw.' },
+  pierwsze: { nazwa: 'Liczby pierwsze', rada: 'Lista 2, 3, 5, 7, 11, 13… i „czy jest w tabliczce?”. 0 i 1 nigdzie.' },
+  rozklad: { nazwa: 'Rozkład', rada: 'Kreska: dziel przez 2, 3, 5, aż zostanie 1.' },
+  nwd: { nazwa: 'NWD', rada: 'Sztuczki: mniejsza mieści się w większej? Obie pierwsze? Na końcu jedna liczba.' },
+  pf: { nazwa: 'Prawda czy fałsz', rada: 'Zaznacz każde pole, nawet zgadując. Puste to zero.' },
+  nie: { nazwa: 'Nie robiliśmy', rada: 'Zostaw na sam koniec. Bez tego też jest trójka.' },
+};
+// [[…]] to słowo polecenia: po odpowiedzi stoi podkreślone, tak jak Maja ma je podkreślić na klasówce.
+const Z = [
+  ['D7', 'rozklad', '[[Rozłóż]] podaną liczbę na czynniki pierwsze: a) 56, b) 51.'],
+  ['D2', 'pf', '[[Oceń prawdziwość]] każdego zdania. Liczba 117 jest wielokrotnością liczby 13. NWW(8, 20) jest równa 160. P F'],
+  ['D9', 'cechy', 'W liczbie 825_ [[brakuje cyfry]] jedności. Którą cyfrę wstawić, aby liczba była podzielna przez 2? Przez 4? Przez 5? Przez 10?'],
+  ['D4', 'nie', 'Oblicz. a) [[NWD(175, 400)]] b) NWD(560, 600)', 'NWD z dużymi liczbami. Tego nie robiliśmy: zostaw na sam koniec.'],
+  ['D8', 'pierwsze', 'Spośród liczb 0, 1, 2, 3, 5, 7, 14, 16, 17, 19, 20, 21, 23… wypisz wszystkie liczby: a) [[pierwsze]], b) [[złożone]].'],
+  ['D1', 'cechy', 'Spośród liczb 53, 94, 123, 187, 900, 966 wypisz wszystkie liczby, które są: a) [[podzielne przez]] 5, b) przez 9, c) przez 3 i jednocześnie przez 2.'],
+  ['D5', 'pf', '[[Oceń poprawność]] zdań. Największym wspólnym dzielnikiem liczb 27 i 42 jest liczba 3. NWD(20, 60) jest równy 10. P F'],
+  ['D3', 'nwd', 'Oblicz [[największy wspólny dzielnik]] podanych liczb: a) 16 i 20, b) 7 i 31, c) 36 i 42, d) 25 i 50.'],
+  ['D6', 'nie', 'Wypisz wszystkie dzielniki liczby [[o podanym rozkładzie]] na czynniki pierwsze: a) 2 · 2 · 7, b) 2 · 3 · 7.', 'Dzielniki z gotowego rozkładu. Tego nie robiliśmy: zostaw na sam koniec.'],
+  ['E3', 'nwd', 'Oblicz [[największy wspólny dzielnik]] podanych liczb: a) 20 i 32, b) 11 i 17, c) 64 i 72, d) 30 i 90.'],
+  ['E8', 'pierwsze', 'Spośród liczb 0, 1, 2, 3, 5, 9, 10, 11, 13, 18, 21, 23… wypisz wszystkie liczby: a) [[pierwsze]], b) [[złożone]].'],
+  ['E6', 'nie', 'Wypisz wszystkie dzielniki liczby [[o podanym rozkładzie]] na czynniki pierwsze: a) 3 · 3 · 5, b) 2 · 5 · 7.', 'Dzielniki z gotowego rozkładu. Tego nie robiliśmy: zostaw na sam koniec.'],
+  ['E1', 'cechy', 'Spośród liczb 93, 97, 665, 738, 778, 915 wypisz wszystkie liczby, które są: a) [[podzielne przez]] 5, b) przez 9, c) przez 3 i jednocześnie przez 2.'],
+  ['E5', 'pf', '[[Oceń poprawność]] zdań. Największym wspólnym dzielnikiem liczb 22 i 30 jest liczba 2. NWD(30, 90) jest równy 30. P F'],
+  ['E9', 'cechy', 'W liczbie 962_ [[brakuje cyfry]] jedności. Którą cyfrę wstawić, aby liczba była podzielna przez 2? Przez 4? Przez 5? Przez 10?'],
+  ['E2', 'pf', '[[Oceń prawdziwość]] każdego zdania. Liczba 196 jest wielokrotnością liczby 16. NWW(12, 18) jest równa 216. P F'],
+  ['E7', 'rozklad', '[[Rozłóż]] podaną liczbę na czynniki pierwsze: a) 48, b) 34.'],
+  ['E4', 'nie', 'Oblicz. a) [[NWD(400, 440)]] b) NWD(270, 300)', 'NWD z dużymi liczbami. Tego nie robiliśmy: zostaw na sam koniec.'],
+];
+const nowy = () => ({ poz: -1, odp: [] });
+let s; try { s = JSON.parse(localStorage.getItem(KLUCZ) || 'null') || nowy(); } catch (e) { s = nowy(); }
+const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(s)); } catch (e) { } };
+const ekranEl = document.getElementById('ekran');
+const przycisk = (a, t, p, x) => '<button class="wz-przycisk' + (p ? ' wz-pelny' : '') + '" type="button" data-a="' + a + '"' + (x || '') + '><span class="t">' + t + '</span></button>';
+const wroc = '<a class="wz-przycisk" href="index.html"><span class="t">Wróć</span></a>';
+const sekcja = (n, t) => '<section class="sekcja"><h2 class="etykieta">' + n + '</h2>' + t + '</section>';
+const tresc = (t, pokaz) => t.replace(/\[\[(.+?)\]\]/g, pokaz ? '<u>$1</u>' : '$1');
+const dobrze = () => s.odp.filter((o, i) => o === Z[i][1]).length;
+function podsumowanie() {
+  const zle = s.odp.map((o, i) => o === Z[i][1] ? '' : Z[i][0] + ' (to ' + TEMATY[Z[i][1]].nazwa + ')').filter(Boolean);
+  return 'Rozpoznaj zadanie: dobrze ' + dobrze() + ' z ' + Z.length + '.' + (zle.length ? ' Pomyliła: ' + zle.join(', ') + '.' : '');
+}
+function rysuj() {
+  let t = '', dol = '';
+  if (s.poz < 0) {
+    t = sekcja('Bez liczenia', '<div class="wz-karta duze">Przeczytaj zadanie i stuknij, jaki to temat.</div>') +
+      sekcja('Dla mamy albo taty', '<div class="wz-karta"><p>18 zadań z dwóch innych klasówek, około 5 minut. Maja niczego nie liczy, tylko rozpoznaje. Tak na klasówce szybko znajdzie zadania, które umie.</p></div>');
+    dol = '<div class="wz-rzad">' + wroc + przycisk('dalej', 'Zaczynamy', true) + '</div>';
+  } else if (s.poz < Z.length) {
+    const [id, temat, tekst, dlaczego] = Z[s.poz], o = s.odp[s.poz];
+    const wybor = Object.entries(TEMATY).map(([k, v]) => {
+      let x = '';
+      if (o !== undefined && (k === temat || k === o)) x = ' aria-pressed="true" style="--p-barwa:' + (k === temat ? 'var(--wz-stan-pracuje)' : 'var(--wz-blad)') + '"';
+      return przycisk('t-' + k, v.nazwa, false, x);
+    }).join('');
+    t = '<div class="gdzie"><span>' + (s.poz + 1) + ' z ' + Z.length + '</span><div class="wz-pasek-postepu" role="progressbar" aria-valuemin="0" aria-valuemax="' + Z.length + '" aria-valuenow="' + s.poz + '" style="--k-ile:' + (s.poz / Z.length * 100) + '%"><i></i></div></div>' +
+      sekcja('Zadanie ' + id.slice(1), '<div class="wz-karta zadanie">' + tresc(tekst, o !== undefined) + '</div>') +
+      sekcja('Jaki to temat?', '<div class="wybor">' + wybor + '</div>');
+    if (o !== undefined) {
+      const ok = o === temat;
+      const glowa = temat === 'nie' ? (ok ? 'Tak, tego nie robiliśmy.' : o === 'nwd' && /NWD/.test(tekst) ? 'Prawie.' : 'Tego nie robiliśmy.') : (ok ? 'Tak, to ' : 'To ') + TEMATY[temat].nazwa + '.';
+      t += '<div class="wz-karta dla-ciebie" role="status"><p><b>' + glowa + '</b> Poznasz po podkreślonym słowie.</p><p>' + (dlaczego || TEMATY[temat].rada) + '</p></div>';
+      dol = przycisk('dalej', s.poz + 1 < Z.length ? 'Dalej' : 'Koniec', true);
+    } else dol = przycisk('t-?', 'Nie wiem');
+  } else {
+    t = sekcja('Koniec', '<div class="wz-karta duze">Rozpoznałaś ' + dobrze() + ' z ' + Z.length + ' zadań.</div>') +
+      sekcja('Kolejność na klasówce', '<div class="wz-karta"><ol><li>Na co się dzieli: zadania 9 i 1.</li><li>Liczby pierwsze i rozkład: 8 i 7.</li><li>NWD sztuczkami: 3.</li><li>Prawda czy fałsz, każde pole: 5 i 2.</li><li>Na sam koniec: 4 i 6.</li></ol></div>') +
+      '<button class="wz-przycisk wz-wiersz cichy" type="button" data-a="od-nowa"><span class="t">Jeszcze raz od początku</span></button>';
+    dol = '<div class="wz-rzad">' + wroc + przycisk('wyslij', 'Wyślij do Kiro', true) + '</div>';
+  }
+  ekranEl.innerHTML = '<div class="tresc">' + t + '</div><div class="dol">' + dol + '</div>';
+}
+async function wyslij(b) {
+  const t = b.querySelector('.t'), w = podsumowanie();
+  try {
+    const st = await fetch('/api/stan', { cache: 'no-store' }); const j = st.ok ? await st.json() : null;
+    if (!(j && j.ok)) throw 0;
+    const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc: 'Z aplikacji lekcji (Kasia z Mają, krok „Rozpoznaj zadanie”): ' + w + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica.)' }) });
+    if (!r.ok) throw 0;
+    t.textContent = 'Wysłane do Kiro';
+  } catch (e) {
+    if (navigator.share) { try { await navigator.share({ text: w }); return; } catch (e2) { if (e2.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(w); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e3) { t.textContent = 'Nie wyszło'; }
+  }
+}
+ekranEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'dalej') { s.poz++; zapisz(); rysuj(); scrollTo(0, 0); }
+  else if (a.startsWith('t-') && s.poz >= 0 && s.poz < Z.length && s.odp[s.poz] === undefined) { s.odp[s.poz] = a.slice(2); zapisz(); rysuj(); }
+  else if (a === 'wyslij') wyslij(b);
+  else if (a === 'od-nowa') {
+    const stary = JSON.stringify(s); s = nowy(); zapisz(); rysuj();
+    if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => { s = JSON.parse(stary); zapisz(); rysuj(); }, 'Cofnij');
+  }
+});
+rysuj();
+</script>
+</body>
+</html>
