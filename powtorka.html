@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Powtórka</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikona-32.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="jezyk.css">
+<script src="jezyk.js" defer></script>
+<style>
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Powtórka: zadanie na ekranie, odpowiedź w zeszycie. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
+[hidden] { display: none !important; }
+main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
+.tresc { display: grid; gap: 40px; align-content: start; padding: 8px 0 40px; }
+.tresc > * { margin: 0; }
+.sekcja { display: grid; gap: 8px; }
+.sekcja > * { margin: 0; }
+.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
+.gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.wz-karta > * { margin: 0; }
+.wz-karta > * + * { margin-top: 12px; }
+.wz-karta ol, .wz-karta ul { padding-left: 24px; }
+.wz-karta li + li { margin-top: 8px; }
+.duze { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+main.wz-siatka > .dol {
+  grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
+  margin: 0 calc(-1 * var(--k-m));
+  padding: 12px var(--k-m) max(12px, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--wz-tlo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 1 / -1; }
+@media (min-width: 600px) { main.wz-siatka > * { grid-column: 3 / 11; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 3 / 11; } }
+@media (min-width: 1000px) { main.wz-siatka > * { grid-column: 4 / 10; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 4 / 10; } }
+a.wz-przycisk { text-decoration: none; }
+.wz-wiersz.cichy { --p-wys: 48px; }
+.zadanie { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+.odp-duza { font-size: 22px; line-height: 30px; font-weight: 600; }
+.drugi { color: var(--wz-tekst-drugi); }
+.tematy { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tematy b { font-weight: 600; }
+</style>
+</head>
+<body>
+<main class="wz-siatka" id="ekran"></main>
+<script>
+'use strict';
+// Powtórka (Jacek, 29.11.2026: „przypomnieć tematy z piątku do soboty … ja nie pamiętam”): wszystkie tematy z lekcji w 10 zadaniach.
+// Maja czyta zadanie sama i pisze w zeszycie, a dopiero potem widzi odpowiedź ze sposobem. Pomyłka wraca raz na końcu.
+const KLUCZ = 'matma-powtorka';
+const TEMATY = [
+  ['Połowa', 'na pieniądzach'], ['Na co się dzieli', 'ostatnia cyfra i suma cyfr'], ['Liczby pierwsze', '„czy jest w tabliczce?”'],
+  ['Rozkład', 'kreska, dziel przez 2, 3, 5'], ['NWD', 'dwie sztuczki'], ['Prawda czy fałsz', 'zaznacz każde pole'],
+];
+const Z = [
+  ['Połowa', 'Połowa z 18 zł', '9 zł', '18 zł to 10 zł i 8 zł. Połowa to 5 zł i 4 zł, razem 9 zł.'],
+  ['Połowa', 'Połowa z 36 zł', '18 zł', '36 zł to 30 zł i 6 zł. Połowa to 15 zł i 3 zł, razem 18 zł.'],
+  ['Na co się dzieli', 'Czy 435 dzieli się przez 5? A przez 3?', 'Przez 5 tak, przez 3 też tak.', 'Ostatnia cyfra to 5, więc przez 5. Suma cyfr 4 + 3 + 5 = 12, a 12 dzieli się przez 3, więc przez 3 też.'],
+  ['Na co się dzieli', 'Jaką cyfrę wpisać na końcu 62_, żeby liczba dzieliła się przez 10?', '0, czyli 620', 'Przez 10 dzieli się tylko liczba z zerem na końcu.'],
+  ['Liczby pierwsze', 'Które liczby są pierwsze: 9, 11, 15, 17, 21, 23?', '11, 17 i 23', 'Pierwszej liczby nie ma w tabliczce mnożenia. 9 = 3 · 3, 15 = 3 · 5, 21 = 3 · 7.'],
+  ['Rozkład', 'Rozłóż na czynniki pierwsze: 12', '12 = 2 · 2 · 3', 'Kreska: 12 : 2 = 6, 6 : 2 = 3, 3 : 3 = 1. Z boku stoją 2, 2 i 3.'],
+  ['Rozkład', 'Rozłóż na czynniki pierwsze: 30', '30 = 2 · 3 · 5', 'Kreska: 30 : 2 = 15, 15 : 3 = 5, 5 : 5 = 1.'],
+  ['NWD', 'NWD(6, 18)', '6', 'Sztuczka: 6 mieści się w 18 równo (3 · 6 = 18), więc NWD to mniejsza liczba.'],
+  ['NWD', 'NWD(5, 7)', '1', 'Sztuczka: 5 i 7 to dwie liczby pierwsze, więc NWD to 1.'],
+  ['Prawda czy fałsz', 'Prawda czy fałsz: liczba 1 jest liczbą pierwszą.', 'Fałsz', '1 nie jest ani pierwsza, ani złożona. Liczby pierwsze zaczynają się od 2.'],
+];
+const nowy = () => ({ faza: 'start', kolejka: Z.map((_, i) => i), poz: 0, bledy: [] });
+let s; try { s = JSON.parse(localStorage.getItem(KLUCZ) || 'null') || nowy(); } catch (e) { s = nowy(); }
+const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(s)); } catch (e) { } };
+const ekranEl = document.getElementById('ekran');
+const przycisk = (a, t, p) => '<button class="wz-przycisk' + (p ? ' wz-pelny' : '') + '" type="button" data-a="' + a + '"><span class="t">' + t + '</span></button>';
+const wroc = '<a class="wz-przycisk" href="index.html"><span class="t">Wróć</span></a>';
+const sekcja = (n, t) => '<section class="sekcja"><h2 class="etykieta">' + n + '</h2>' + t + '</section>';
+const doPowtorki = () => [...new Set(s.bledy.map(i => Z[i][0]))];
+function podsumowanie() {
+  return 'Powtórka: za pierwszym razem dobrze ' + (Z.length - s.bledy.length) + ' z ' + Z.length + '.' + (s.bledy.length ? ' Pomyłki: ' + s.bledy.map(i => Z[i][1] + ' (to ' + Z[i][2] + ')').join('; ') + '.' : '');
+}
+function rysuj() {
+  let t = '', dol = '';
+  const ile = s.kolejka.length;
+  if (s.faza !== 'start' && s.poz >= ile) s.faza = 'koniec';
+  const z = Z[s.kolejka[s.poz]];
+  if (s.faza === 'start') {
+    t = sekcja('Potrzebne: zeszyt i długopis', '<div class="wz-karta duze">10 zadań ze wszystkiego, co ćwiczyłyście. Około 10 minut.</div>') +
+      sekcja('Tematy', '<div class="wz-karta"><ul class="tematy">' + TEMATY.map(([n, o]) => '<li><b>' + n + ':</b> ' + o + '</li>').join('') + '</ul></div>') +
+      sekcja('Dla mamy albo taty', '<div class="wz-karta"><p>Maja czyta zadanie sama i pisze odpowiedź w zeszycie. Odpowiedź pokazuje się po „Sprawdzam”. Pomyłka wraca raz na końcu.</p></div>');
+    dol = '<div class="wz-rzad">' + wroc + przycisk('dalej', 'Zaczynamy', true) + '</div>';
+  } else if (s.faza !== 'koniec') {
+    t = '<div class="gdzie"><span>' + z[0] + ' · ' + (s.poz + 1) + ' z ' + ile + '</span><div class="wz-pasek-postepu" role="progressbar" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + s.poz + '" style="--k-ile:' + (s.poz / ile * 100) + '%"><i></i></div></div>' +
+      sekcja('Daj Mai przeczytać', '<div class="wz-karta zadanie">' + z[1] + '</div>');
+    if (s.faza === 'zadanie') dol = przycisk('sprawdz', 'Sprawdzam', true);
+    else {
+      t += sekcja('Odpowiedź', '<div class="wz-karta" role="status"><p class="odp-duza">' + z[2] + '</p><p class="drugi">' + z[3] + '</p></div>');
+      dol = '<div class="wz-rzad">' + przycisk('inaczej', 'Inaczej') + przycisk('dobrze', 'Dobrze', true) + '</div>';
+    }
+  } else {
+    const zle = doPowtorki();
+    t = sekcja('Koniec', '<div class="wz-karta duze">Brawo. Za pierwszym razem dobrze ' + (Z.length - s.bledy.length) + ' z ' + Z.length + '.</div>') +
+      sekcja(zle.length ? 'Do powtórki' : 'Wszystko pewne', '<div class="wz-karta"><p>' + (zle.length ? zle.join(', ') + '.' : 'Na klasówce te zadania robisz najpierw.') + '</p></div>') +
+      '<button class="wz-przycisk wz-wiersz cichy" type="button" data-a="od-nowa"><span class="t">Jeszcze raz od początku</span></button>';
+    dol = '<div class="wz-rzad">' + wroc + przycisk('wyslij', 'Wyślij do Kiro', true) + '</div>';
+  }
+  ekranEl.innerHTML = '<div class="tresc">' + t + '</div><div class="dol">' + dol + '</div>';
+}
+async function wyslij(b) {
+  const t = b.querySelector('.t'), w = podsumowanie();
+  try {
+    const st = await fetch('/api/stan', { cache: 'no-store' }); const j = st.ok ? await st.json() : null;
+    if (!(j && j.ok)) throw 0;
+    const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc: 'Z aplikacji lekcji (Kasia z Mają, krok „Powtórka”): ' + w + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica.)' }) });
+    if (!r.ok) throw 0;
+    t.textContent = 'Wysłane do Kiro';
+  } catch (e) {
+    if (navigator.share) { try { await navigator.share({ text: w }); return; } catch (e2) { if (e2.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(w); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e3) { t.textContent = 'Nie wyszło'; }
+  }
+}
+ekranEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, i = s.kolejka[s.poz];
+  if (a === 'wyslij') return wyslij(b);
+  if (a === 'dalej') s.faza = 'zadanie';
+  else if (a === 'sprawdz') s.faza = 'sprawdz';
+  else if (a === 'dobrze') { s.poz++; s.faza = 'zadanie'; }
+  else if (a === 'inaczej') { if (!s.bledy.includes(i)) { s.bledy.push(i); s.kolejka.push(i); } s.poz++; s.faza = 'zadanie'; }
+  else if (a === 'od-nowa') {
+    const stary = JSON.stringify(s); s = nowy();
+    if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => { s = JSON.parse(stary); zapisz(); rysuj(); }, 'Cofnij');
+  }
+  zapisz(); rysuj(); scrollTo(0, 0);
+});
+rysuj();
+</script>
+</body>
+</html>
