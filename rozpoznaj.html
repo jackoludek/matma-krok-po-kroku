@@ -53,10 +53,10 @@ a.wz-przycisk { text-decoration: none; }
 // bez liczenia. Uczy podkreślać słowo polecenia i kolejności na klasówce: najpierw pewne, na koniec to, czego nie robiliśmy.
 const KLUCZ = 'matma-rozpoznaj';
 const TEMATY = {
-  cechy: { nazwa: 'Na co się dzieli', rada: 'Ostatnia cyfra i suma cyfr. Robisz to najpierw.' },
-  pierwsze: { nazwa: 'Liczby pierwsze', rada: 'Lista 2, 3, 5, 7, 11, 13… i „czy jest w tabliczce?”. 0 i 1 nigdzie.' },
-  rozklad: { nazwa: 'Rozkład', rada: 'Kreska: dziel przez 2, 3, 5, aż zostanie 1.' },
-  nwd: { nazwa: 'NWD', rada: 'Sztuczki: mniejsza mieści się w większej? Obie pierwsze? Na końcu jedna liczba.' },
+  cechy: { nazwa: 'Na co się dzieli', rada: 'Przez 2: ostatnia cyfra parzysta. Przez 5: na końcu 0 albo 5. Przez 10: na końcu 0. Przez 3 i 9: suma cyfr dzieli się przez 3 albo 9. Robisz to najpierw.' },
+  pierwsze: { nazwa: 'Liczby pierwsze', rada: 'Dzieli się tylko przez 1 i przez siebie. Lista na pamięć: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29. 0 i 1 nie są ani pierwsze, ani złożone.' },
+  rozklad: { nazwa: 'Rozkład', rada: 'Kreska: dziel przez 2, potem 3, potem 5, aż po lewej zostanie 1. Liczby z prawej to wynik.' },
+  nwd: { nazwa: 'NWD', rada: 'Sztuczki: większa jest wielokrotnością mniejszej? Wtedy NWD to mniejsza. Dwie różne liczby pierwsze? Wtedy NWD to 1.' },
   pf: { nazwa: 'Prawda czy fałsz', rada: 'Zaznacz każde pole, nawet zgadując. Puste to zero.' },
   nie: { nazwa: 'Nie robiliśmy', rada: 'Zostaw na sam koniec. Bez tego też jest trójka.' },
 };

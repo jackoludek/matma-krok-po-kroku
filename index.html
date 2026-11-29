@@ -137,35 +137,49 @@ const kreska = w => '<div class="kreska">' + w.map(([a, b]) => '<span>' + a + '<
 // Każdy krok: zdanie dla Mai, co dalej, odpowiedź i jedna podpowiedź, gdy nie idzie.
 const KROKI = [
   { id: 'pieniadze', nazwa: 'Pieniądze', czas: '5 min',
+    znaczy: 'Połowa to podział na dwie równe części, czyli dzielenie przez 2. Na klasówce siedzi w rozkładzie (12 : 2 = 6) i w NWD, więc bez niej staje reszta.',
+    jak: 'Napisz albo połóż na stole: „20 zł dla dwóch osób po równo”. Na pieniądzach Maja liczy pewniej niż na gołych liczbach.',
     zdanie: '„Masz 20 zł i dzielisz się po równo z Alą. Ile dostaje każda?”',
     potem: 'Potem to samo dla 10, 40 i 100 zł.',
     dobrze: '10, 5, 20 i 50 zł.',
     nieIdzie: 'połóż na stole monety i niech rozdzieli je na dwie kupki.' },
   { id: 'pierwsze', nazwa: 'Liczby pierwsze', czas: '10 min',
+    znaczy: 'Liczba pierwsza dzieli się tylko przez 1 i przez samą siebie. Inaczej: nie da się jej zapisać jako mnożenia dwóch liczb większych od 1. 21 = 3 · 7, więc 21 nie jest pierwsza (to liczba złożona). 23 tak się nie da, więc jest pierwsza. 0 i 1 nie są ani pierwsze, ani złożone.',
+    jak: 'Sprawdzaj po kolei: dzieli się przez 2? Przez 3? Przez 5? Przez 7? Gdy liczba większa od 7 nie dzieli się przez żadną z nich, jest pierwsza (to działa dla liczb do 120). Na klasówkę Maja uczy się listy na pamięć: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29.',
     zdanie: '„Liczba pierwsza dzieli się tylko przez 1 i przez samą siebie.”',
-    potem: 'Prościej: pierwsza to liczba, której nie ma w tabliczce mnożenia (poza razy 1). 12 = 3 · 4, więc nie jest pierwsza. 7 da się zrobić tylko z 1 · 7, więc jest pierwsza. Potem Maja uczy się na pamięć listy jak numeru telefonu.',
+    potem: 'Prościej: pierwszej liczby nie da się zapisać jako mnożenia dwóch liczb większych od 1. 12 = 3 · 4, więc nie jest pierwsza. 7 da się zapisać tylko jako 1 · 7, więc jest pierwsza. Potem Maja uczy się listy na pamięć jak numeru telefonu.',
     dobrze: '2, 3, 5, 7, 11, 13, 17, 19, 23, 29.',
-    nieIdzie: 'pytaj przy każdej liczbie: „Czy jest w tabliczce?” 27 = 3 · 9, więc nie. 23 nie ma w żadnej, więc tak.' },
+    nieIdzie: 'napisz przy liczbie: „Dzieli się przez 2? Przez 3? Przez 5?”. 27 dzieli się przez 3 (3 · 9), więc nie jest pierwsza. 23 nie dzieli się przez 2, 3, 5 ani 7, więc jest.' },
   { id: 'sprawdzenie', nazwa: 'Sprawdzenie', czas: '5 min',
+    znaczy: 'Złożona to liczba, która nie jest pierwsza, bo ma jeszcze inny dzielnik: 15 dzieli się przez 3 i 5.',
+    jak: 'Przy każdej liczbie to samo pytanie na piśmie: „Dzieli się przez 2? Przez 3? Przez 5?”. Gdy przez którąś tak, liczba nie jest pierwsza.',
     zdanie: '„Zakreśl liczby pierwsze: 2, 9, 11, 15, 17, 27, 29, 33.”',
     potem: 'Najpierw napisz jej te liczby w zeszycie.',
     dobrze: '2, 11, 17, 29.',
-    nieIdzie: 'zapytaj: „Czy jest w tabliczce?” 9 = 3 · 3, 15 = 3 · 5, 27 = 3 · 9, 33 = 3 · 11.' },
+    nieIdzie: 'napisz obok: „Dzieli się przez 3?”. 9 = 3 · 3, 15 = 3 · 5, 27 = 3 · 9, 33 = 3 · 11, więc żadna z nich nie jest pierwsza.' },
   { id: 'rozklad', nazwa: 'Rozkład', czas: '5 min',
+    znaczy: 'Czynnik to liczba w mnożeniu: w 2 · 6 czynniki to 2 i 6. Rozłożyć na czynniki pierwsze to zapisać liczbę jako mnożenie samych liczb pierwszych: 12 = 2 · 2 · 3. Zapis 12 = 3 · 4 jest zły, bo 4 nie jest liczbą pierwszą.',
+    jak: 'Kreska: po lewej liczba, po prawej to, przez co dzielisz. Dzielisz przez 2, dopóki się da, potem przez 3, potem przez 5. Kończysz, gdy po lewej zostanie 1. Wynik to liczby z prawej, a sprawdzenie to pomnożyć je z powrotem.',
     zdanie: '„Rozbijemy liczbę na najmniejsze klocki, których już nie da się rozbić.”',
     potem: '<span>Na klasówce brzmi to tak: „Rozłóż liczbę na czynniki pierwsze”, czyli zapisz ją jako mnożenie samych liczb pierwszych. Niech Maja zapamięta to zdanie.</span><span>12 = 3 · 4, ale 4 da się jeszcze rozbić na 2 · 2, więc 12 = 2 · 2 · 3. Klocki 2, 3, 5, 7 już się nie rozbijają. Na klasówce zapisuje się to kreską: dzielisz przez 2, potem przez 3, potem przez 5, aż zostanie 1.</span>' + kreska([[12, 2], [6, 2], [3, 3], [1, '']]) + '<b>12 = 2 · 2 · 3</b>',
     nieIdzie: 'nie wie, ile to 12 : 2? Zapytaj: „Połowa z 12 zł?”' },
   { id: 'rozklad-sama', nazwa: 'Rozkład, Maja sama', czas: '10 min',
+    znaczy: 'Maja robi kreskę sama. Wynik jest dobry, gdy z prawej stoją same liczby pierwsze, a pomnożone dają liczbę z początku: 2 · 3 · 3 = 18.',
+    jak: 'Gdy utknie, napisz jej: „Dzieli się przez 2? Przez 3? Przez 5?”. Parzysta dzieli się przez 2. Gdy suma cyfr dzieli się przez 3, cała liczba też: przy 15 suma 1 + 5 = 6, więc 15 : 3 = 5.',
     zdanie: '„Teraz ty: 18, 20, 30 i 36.”',
     dobrze: '18 = 2 · 3 · 3<br>20 = 2 · 2 · 5<br>30 = 2 · 3 · 5<br>36 = 2 · 2 · 3 · 3',
     nieIdzie: 'utknęła na 9 albo 15? Suma cyfr dzieli się przez 3, więc dziel przez 3.' },
   { id: 'polowa', nazwa: 'Niedziela: połowa', czas: '5 min',
+    znaczy: 'Połowa dużej liczby w pamięci: dziesiątki osobno, jedności osobno, na końcu dodać. 36 to 30 i 6, połowy to 15 i 3, razem 18.',
+    jak: 'Przy nieparzystej liczbie dziesiątek (30, 50, 70) połowa kończy się na 5: połowa z 30 to 15. Sprawdzenie zawsze dodawaniem: 18 + 18 = 36.',
     zdanie: '„Masz 36 zł i dzielisz się po równo z Alą. Ile dostaje każda?”',
     potem: 'Sztuczka: 36 to 30 i 6, połowa to 15 i 3, razem 18. Potem to samo dla 14, 16, 18, 24, 28 i 40 zł. Zadania piszcie na kartce, a nie mówcie.',
     dobrze: '18, potem 7, 8, 9, 12, 14 i 20 zł.',
     nieIdzie: 'połóż na stole monety i niech rozdzieli je na dwie kupki.' },
   // Słowa poleceń: jedno wyjaśnienie, które rozumie i rodzic, i Maja, z przykładem (Jacek, 29.11.2026: „te pomoce muszą być dla nas obu”).
   { id: 'slowa', nazwa: 'Słowa z klasówki', czas: '10 min',
+    znaczy: 'Te słowa stoją w poleceniach. Maja zna sposób, ale gubi punkty, bo nie wie, o co polecenie prosi.',
+    jak: 'Zacznij od dzielnika i wielokrotności, bo reszta z nich wynika. Przykład z 6 i 12 pokazuje oba naraz: 6 jest dzielnikiem 12, a 12 jest wielokrotnością 6.',
     zdanie: '„Każde polecenie na klasówce ma słowo, które mówi, co robić. Poznamy pięć takich słów.”',
     potem: '<span>Maja czyta sama słowo i przykład. Potem pisze w zeszycie własny przykład do każdego słowa, a Ty sprawdzasz z przykładem obok.</span>' +
       '<div class="wz-karta slowo"><b>Dzielnik</b><span>Liczba, przez którą dzielisz bez reszty.</span><span class="przyklad">Dzielniki 12 to 1, 2, 3, 4, 6 i 12. 5 nie jest, bo 12 : 5 nie wychodzi równo.</span></div>' +
@@ -176,16 +190,22 @@ const KROKI = [
     dobrze: 'przykład Mai jest dobry, gdy pasuje do opisu. Na przykład dzielnik 10 to 5, wielokrotność 4 to 8, NWD(6, 9) = 3, 10 = 2 · 5.',
     nieIdzie: 'niech podkreśli w poleceniu jedno słowo, na przykład „rozłóż”, i znajdzie je tu na liście.' },
   { id: 'nwd-sztuczki', nazwa: 'NWD: dwie sztuczki', czas: '5 min',
+    znaczy: 'Wspólny dzielnik to liczba, przez którą dzielą się obie liczby. Dla 12 i 18 są to 1, 2, 3 i 6, a największy z nich, 6, to NWD.',
+    jak: 'Sztuczka 1: gdy większa liczba jest wielokrotnością mniejszej (90 · 2 = 180), NWD to mniejsza. Obie dzielą się przez nią, a większego dzielnika mniejsza liczba nie ma. Sztuczka 2: dwie różne liczby pierwsze (11 i 17) mają wspólny tylko dzielnik 1.',
     zdanie: '„Gdy mniejsza liczba mieści się w większej równo, to ona jest NWD.”',
     potem: 'Przykład: NWD(90, 180) = 90, bo 90 · 2 = 180. Druga sztuczka: dwie różne liczby pierwsze mają NWD 1, na przykład 11 i 17. Potem Maja: NWD(25, 50), NWD(7, 13), NWD(8, 24).',
     dobrze: '25, 1, 8.',
     nieIdzie: 'zapytaj: „Czy 25 razy coś daje 50?”' },
   { id: 'nwd-tabliczka', nazwa: 'NWD: tabliczka', czas: '10 min, gdy jest siła',
+    znaczy: 'Bez sztuczki szukasz największej liczby, przez którą dzielą się obie. 15 = 3 · 5 i 21 = 3 · 7, obie dzielą się przez 3, a przez nic większego razem nie, więc NWD(15, 21) = 3.',
+    jak: 'Idź od góry: czy obie dzielą się przez 7? Przez 6? Przez 5? Pierwsza liczba, która pasuje do obu, to NWD. Dla 10 i 15 pasuje 5 (5 · 2 i 5 · 3).',
     zdanie: '„NWD to największa liczba, w której tabliczce są obie liczby.”',
     potem: 'Pokaż na 15 i 21: 15 = 3 · 5, a 21 = 3 · 7. Obie są w tabliczce przez 3, więc NWD = 3. Nic nie dzielimy, szukamy w tabliczce mnożenia. Potem Maja: 10 i 15, 6 i 9, 14 i 21. Gdy idzie ciężko, odpuśćcie: dwie sztuczki dają więcej punktów.',
     dobrze: '5, 3, 7.',
     nieIdzie: 'nie każ jej dzielić. Zapytaj: „Ile razy 5 daje 10? A ile razy daje 15?”' },
   { id: 'prawda-falsz', nazwa: 'Prawda czy fałsz', czas: '5 min',
+    znaczy: 'P to prawda, F to fałsz. Za każde dobrze zaznaczone zdanie jest punkt, za puste nic, więc zgadywanie się opłaca.',
+    jak: 'Zdanie o NWD sprawdzasz w dwóch krokach: czy obie liczby dzielą się przez podaną (24 : 4 = 6, 28 : 4 = 7, tak) i czy nie ma większej. Dla 50 i 100 sztuczka daje 50, więc „NWD = 10” to F.',
     zdanie: '„W prawdzie czy fałszu nigdy nie zostawiasz pustej kratki.”',
     potem: 'Maja ocenia P albo F: NWD(24, 28) = 4. NWD(50, 100) = 10. NWD(13, 26) = 1.',
     dobrze: 'P, F (to 50), F (to 13).',
@@ -323,8 +343,8 @@ function rysuj() {
       (k.potem ? sekcja(k.koniec ? 'Ty' : 'Co robicie', '<div class="potem">' + k.potem + '</div>') : '');
     if (!k.koniec) {
       const otw = rozwiniete.has(k.id);
-      s += sekcja('Tylko dla Ciebie', '<button class="wz-przycisk wz-wiersz rozwin" type="button" data-akcja="rozwin" aria-expanded="' + otw + '" aria-controls="odp-' + k.id + '"><span class="t">' + (k.dobrze ? 'Odpowiedź i podpowiedź' : 'Podpowiedź') + '</span>' + W_DOL + '</button>' +
-        '<div class="wz-karta dla-ciebie" id="odp-' + k.id + '"' + (otw ? '' : ' hidden') + '>' + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>') +
+      s += sekcja('Tylko dla Ciebie', '<button class="wz-przycisk wz-wiersz rozwin" type="button" data-akcja="rozwin" aria-expanded="' + otw + '" aria-controls="odp-' + k.id + '"><span class="t">' + (k.dobrze ? 'Wyjaśnienie i odpowiedź' : 'Wyjaśnienie i podpowiedź') + '</span>' + W_DOL + '</button>' +
+        '<div class="wz-karta dla-ciebie" id="odp-' + k.id + '"' + (otw ? '' : ' hidden') + '>' + (k.znaczy ? '<p><b>Co to znaczy:</b> ' + k.znaczy + '</p>' : '') + (k.jak ? '<p><b>Jak wytłumaczyć:</b> ' + k.jak + '</p>' : '') + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>') +
         (zKiro ? sekcja('Notatka albo pytanie do Kiro', poleKiro(k)) : '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>');
     } else if (zKiro) {
       s += '<div class="watek" data-watek="koniec"></div>';

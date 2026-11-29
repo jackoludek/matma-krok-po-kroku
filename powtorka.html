@@ -54,7 +54,7 @@ a.wz-przycisk { text-decoration: none; }
 // Maja czyta zadanie sama i pisze w zeszycie, a dopiero potem widzi odpowiedź ze sposobem. Pomyłka wraca raz na końcu.
 const KLUCZ = 'matma-powtorka';
 const TEMATY = [
-  ['Połowa', 'na pieniądzach'], ['Na co się dzieli', 'ostatnia cyfra i suma cyfr'], ['Liczby pierwsze', '„czy jest w tabliczce?”'],
+  ['Połowa', 'na pieniądzach'], ['Na co się dzieli', 'przez 2, 5 i 10 patrzysz na ostatnią cyfrę, przez 3 i 9 na sumę cyfr'], ['Liczby pierwsze', 'dzielą się tylko przez 1 i przez siebie'],
   ['Rozkład', 'kreska, dziel przez 2, 3, 5'], ['NWD', 'dwie sztuczki'], ['Prawda czy fałsz', 'zaznacz każde pole'],
 ];
 const Z = [
@@ -62,7 +62,7 @@ const Z = [
   ['Połowa', 'Połowa z 36 zł', '18 zł', '36 zł to 30 zł i 6 zł. Połowa to 15 zł i 3 zł, razem 18 zł.'],
   ['Na co się dzieli', 'Czy 435 dzieli się przez 5? A przez 3?', 'Przez 5 tak, przez 3 też tak.', 'Ostatnia cyfra to 5, więc przez 5. Suma cyfr 4 + 3 + 5 = 12, a 12 dzieli się przez 3, więc przez 3 też.'],
   ['Na co się dzieli', 'Jaką cyfrę wpisać na końcu 62_, żeby liczba dzieliła się przez 10?', '0, czyli 620', 'Przez 10 dzieli się tylko liczba z zerem na końcu.'],
-  ['Liczby pierwsze', 'Które liczby są pierwsze: 9, 11, 15, 17, 21, 23?', '11, 17 i 23', 'Pierwszej liczby nie ma w tabliczce mnożenia. 9 = 3 · 3, 15 = 3 · 5, 21 = 3 · 7.'],
+  ['Liczby pierwsze', 'Które liczby są pierwsze: 9, 11, 15, 17, 21, 23?', '11, 17 i 23', '9, 15 i 21 dzielą się przez 3 (9 = 3 · 3, 15 = 3 · 5, 21 = 3 · 7), więc nie są pierwsze. 11, 17 i 23 dzielą się tylko przez 1 i przez siebie.'],
   ['Rozkład', 'Rozłóż na czynniki pierwsze: 12', '12 = 2 · 2 · 3', 'Kreska: 12 : 2 = 6, 6 : 2 = 3, 3 : 3 = 1. Z boku stoją 2, 2 i 3.'],
   ['Rozkład', 'Rozłóż na czynniki pierwsze: 30', '30 = 2 · 3 · 5', 'Kreska: 30 : 2 = 15, 15 : 3 = 5, 5 : 5 = 1.'],
   ['NWD', 'NWD(6, 18)', '6', 'Sztuczka: 6 mieści się w 18 równo (3 · 6 = 18), więc NWD to mniejsza liczba.'],
