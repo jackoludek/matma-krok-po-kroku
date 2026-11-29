@@ -268,13 +268,13 @@ function rysuj() {
   if (stan.krok === 0) {
     s = '<div class="tresc"><div class="gdzie"><span>Lekcja krok po kroku</span></div>' +
       '<div class="wz-karta zdanie duze">Zeszyt, długopis i Maja obok.</div>' +
-      '<p>Czytaj jej zdania z ramek. Gdy się zatnie, po 2 minutach podpowiedz i idźcie dalej.' + (zKiro ? ' Gdy coś nie idzie, zapytaj Kiro w polu na dole karty.' : '') + '</p></div>' +
+      '<p>Maja czyta zdania z ramek sama, a działania dostaje na piśmie. Nie odpytuj jej głosem w trakcie pracy. Gdy się zatnie, po 2 minutach pokaż podpowiedź i idźcie dalej.' + (zKiro ? ' Gdy coś nie idzie, zapytaj Kiro w polu na dole karty.' : '') + '</p></div>' +
       '<div class="dol">' + przycisk('dalej', 'Zaczynamy', true) + '</div>';
   } else {
     const k = krokTeraz(), n = stan.krok, ile = KROKI.length;
     s = '<div class="tresc"><div class="gdzie"><span>' + k.nazwa + (k.czas ? ' · ' + k.czas : '') + '</span>' +
       '<div class="wz-pasek-postepu" role="progressbar" aria-label="Postęp" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + n + '" style="--k-ile:' + (n / ile * 100) + '%"><i></i></div></div>' +
-      sekcja('Powiedz Mai', '<div class="wz-karta zdanie">' + k.zdanie + '</div>') +
+      sekcja('Daj Mai przeczytać', '<div class="wz-karta zdanie">' + k.zdanie + '</div>') +
       (k.potem ? sekcja(k.koniec ? 'Ty' : 'Co robicie', '<div class="potem">' + k.potem + '</div>') : '');
     if (!k.koniec) {
       const otw = rozwiniete.has(k.id);
