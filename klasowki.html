@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Klasówki próbne</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikona-32.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="jezyk.css">
+<script src="jezyk.js" defer></script>
+<style>
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Klasówki próbne: Maja pisze w zeszycie, rodzic sprawdza i widzi punkty. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
+[hidden] { display: none !important; }
+main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
+.tresc { display: grid; gap: 40px; align-content: start; padding: 8px 0 40px; }
+.tresc > * { margin: 0; }
+.sekcja { display: grid; gap: 8px; }
+.sekcja > * { margin: 0; }
+.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
+.gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.wz-karta > * { margin: 0; }
+.wz-karta > * + * { margin-top: 12px; }
+.wz-karta ol, .wz-karta ul { padding-left: 24px; }
+.wz-karta li + li { margin-top: 8px; }
+.duze { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+main.wz-siatka > .dol {
+  grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
+  margin: 0 calc(-1 * var(--k-m));
+  padding: 12px var(--k-m) max(12px, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--wz-tlo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 1 / -1; }
+@media (min-width: 600px) { main.wz-siatka > * { grid-column: 3 / 11; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 3 / 11; } }
+@media (min-width: 1000px) { main.wz-siatka > * { grid-column: 4 / 10; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 4 / 10; } }
+.wybor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-odstep); }
+.zadanie { font-size: 19px; line-height: 28px; }
+.zadanie u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.dla-ciebie { display: grid; gap: 8px; background: var(--wz-tlo-drugie); }
+a.wz-przycisk { text-decoration: none; }
+.wz-wiersz.cichy { --p-wys: 48px; }
+.zad { display: grid; gap: 12px; }
+.nr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; }
+.pkt { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--wz-blad); }
+.na-koniec { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--wz-tekst-drugi); }
+.ma { margin-left: auto; font-size: 15px; line-height: 20px; font-weight: 600; }
+.tresc-z { font-size: 19px; line-height: 28px; }
+.pod { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 19px; line-height: 28px; }
+.pod li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px; }
+.lit { font-weight: 600; }
+.klucz { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.drugi { color: var(--wz-tekst-drugi); }
+.tryby { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--k-odstep); }
+.lista-k { display: grid; gap: 8px; }
+.jednostki { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.jedn { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding-top: 12px; border-top: 1px solid var(--wz-obwodka); }
+.jedn .opis { display: grid; gap: 2px; min-width: 0; }
+.jedn .opis .drugi { font-size: 15px; line-height: 20px; }
+.oceny { display: flex; gap: 8px; }
+.oceny .wz-przycisk { --p-wys: 40px; min-width: 64px; }
+@media (pointer: coarse) { .oceny .wz-przycisk { --p-wys: 48px; } }
+@media (max-width: 520px) { .jedn { grid-template-columns: 28px minmax(0, 1fr); } .oceny { grid-column: 2; } }
+.dol > .wynik { grid-column: 1 / -1; margin: 0 0 8px; text-align: center; font-weight: 600; }
+@media (min-width: 600px) { .dol > .wynik { grid-column: 3 / 11; } }
+@media (min-width: 1000px) { .dol > .wynik { grid-column: 4 / 10; } }
+</style>
+</head>
+<body>
+<main class="wz-siatka" id="ekran"></main>
+<script>
+'use strict';
+// Klasówki próbne na ekranie (Jacek, 29.11.2026: „ona na kartce, a ja wpisuję do klasówki w notebooku i to zlicza punkty i ja widzę ocenę”).
+// Pięć klasówek o układzie prawdziwej (9 zadań, 28 pkt.). Klucze liczy kod z danych, a nie człowiek. Ocena tylko od 2−, niżej same punkty.
+const KLUCZ = 'matma-klasowki';
+const PKT = [3, 4, 4, 2, 3, 2, 2, 4, 4], MAX = 28, NA_KONIEC = [4, 6];
+const TEMATY = {
+  cechy: { nazwa: 'Na co się dzieli', rada: 'Przez 2: ostatnia cyfra parzysta. Przez 5: na końcu 0 albo 5. Przez 10: na końcu 0. Przez 3 i 9: suma cyfr dzieli się przez 3 albo 9. Robisz to najpierw.' },
+  pierwsze: { nazwa: 'Liczby pierwsze', rada: 'Dzieli się tylko przez 1 i przez siebie. Lista na pamięć: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29. 0 i 1 nie są ani pierwsze, ani złożone.' },
+  rozklad: { nazwa: 'Rozkład', rada: 'Kreska: dziel przez 2, potem 3, potem 5, aż po lewej zostanie 1. Liczby z prawej to wynik.' },
+  nwd: { nazwa: 'NWD', rada: 'Sztuczki: większa jest wielokrotnością mniejszej? Wtedy NWD to mniejsza. Dwie różne liczby pierwsze? Wtedy NWD to 1. Pozostałe pary na koniec.' },
+  pf: { nazwa: 'Prawda czy fałsz', rada: 'Zaznacz każde pole, nawet zgadując. Puste to zero.' },
+  nie: { nazwa: 'Nie robiliśmy', rada: 'Zostaw na sam koniec. Bez tego też jest trójka.' },
+};
+const TEMAT_ZAD = ['cechy', 'pf', 'nwd', 'nie', 'pf', 'nie', 'rozklad', 'pierwsze', 'cechy'];
+const RADA_ZAD = { 2: 'Wielokrotności i NWW nie ćwiczyłyście: zaznacz każde pole, nawet zgadując. Puste to zero.', 4: 'NWD z dużymi liczbami. Tego nie robiliśmy: zostaw na sam koniec.', 6: 'Dzielniki z gotowego rozkładu. Tego nie robiliśmy: zostaw na sam koniec.' };
+// t2: a [liczba, czego wielokrotność], b [x, y, NWW?], c [ile, liczba, od, do], d [liczba, 'parzystymi' | 'nieparzystymi']
+// t5: a [x, y, NWD?], b [x, y, NWD?], c [NWD?, x, y]
+const K = {
+  C: { t1: [51, 81, 451, 575, 732, 924], t2: { a: [72, 12], b: [6, 9, 54], c: [7, 17, 50, 150], d: [16, 'parzystymi'] }, t3: [[36, 42], [11, 29], [56, 64], [70, 210]], t4: [[225, 375], [150, 275]], t5: { a: [16, 24, 2], b: [20, 40, 20], c: [7, 7, 29] }, t6: [[3, 3, 5], [2, 3, 11]], t7: [54, 38], t8: [0, 1, 2, 3, 5, 7, 10, 11, 13, 14, 18, 23, 27, 31, 32, 33, 37, 44, 45, 100, 101, 105], t9: 637 },
+  D: { t1: [53, 94, 123, 187, 900, 966], t2: { a: [117, 13], b: [8, 20, 160], c: [9, 11, 150, 250], d: [13, 'nieparzystymi'] }, t3: [[16, 20], [7, 31], [36, 42], [25, 50]], t4: [[175, 400], [560, 600]], t5: { a: [27, 42, 3], b: [20, 60, 10], c: [1, 13, 26] }, t6: [[2, 2, 7], [2, 3, 7]], t7: [56, 51], t8: [0, 1, 2, 3, 5, 7, 14, 16, 17, 19, 20, 21, 23, 24, 25, 29, 35, 37, 44, 100, 101, 105], t9: 825 },
+  E: { t1: [93, 97, 665, 738, 778, 915], t2: { a: [196, 16], b: [12, 18, 216], c: [6, 18, 100, 200], d: [12, 'parzystymi'] }, t3: [[20, 32], [11, 17], [64, 72], [30, 90]], t4: [[400, 440], [270, 300]], t5: { a: [22, 30, 2], b: [30, 90, 30], c: [1, 7, 14] }, t6: [[3, 3, 5], [2, 5, 7]], t7: [48, 34], t8: [0, 1, 2, 3, 5, 9, 10, 11, 13, 18, 21, 23, 24, 29, 33, 34, 37, 40, 41, 100, 101, 111], t9: 962 },
+  F: { t1: [45, 78, 135, 212, 370, 858], t2: { a: [91, 7], b: [4, 10, 40], c: [7, 15, 100, 200], d: [15, 'nieparzystymi'] }, t3: [[18, 24], [13, 19], [45, 60], [40, 120]], t4: [[180, 420], [250, 375]], t5: { a: [18, 27, 3], b: [15, 45, 15], c: [1, 11, 23] }, t6: [[2, 2, 5], [3, 5, 7]], t7: [60, 46], t8: [0, 1, 2, 3, 5, 8, 11, 12, 13, 17, 19, 21, 25, 27, 29, 31, 39, 41, 50, 97, 100, 121], t9: 514 },
+  G: { t1: [65, 108, 241, 330, 459, 702], t2: { a: [84, 14], b: [6, 8, 48], c: [6, 12, 100, 160], d: [18, 'parzystymi'] }, t3: [[12, 30], [17, 23], [48, 56], [35, 70]], t4: [[320, 480], [210, 350]], t5: { a: [14, 21, 7], b: [25, 75, 5], c: [19, 19, 38] }, t6: [[2, 3, 3], [2, 2, 11]], t7: [72, 58], t8: [0, 1, 2, 3, 4, 7, 9, 11, 15, 17, 19, 22, 23, 26, 31, 35, 43, 47, 49, 51, 100, 103], t9: 783 },
+};
+const NAZWY = Object.keys(K);
+const gcd = (a, b) => b ? gcd(b, a % b) : a, lcm = (a, b) => a / gcd(a, b) * b;
+const pierwsza = n => { if (n < 2) return false; for (let k = 2; k * k <= n; k++) if (n % k === 0) return false; return true; };
+const czynniki = n => { const w = []; for (let k = 2; n > 1; k++) while (n % k === 0) { w.push(k); n /= k; } return w; };
+const dzielniki = n => { const w = []; for (let k = 1; k <= n; k++) if (n % k === 0) w.push(k); return w; };
+const lista = a => a.length ? a.join(', ') : 'żadna';
+const ileWielo = (k, od, dd) => Math.floor((dd - 1) / k) - Math.floor(od / k);
+const SLOWNIE = ['zero', 'jedna', 'dwie', 'trzy', 'cztery', 'pięć', 'sześć', 'siedem', 'osiem', 'dziewięć', 'dziesięć'];
+function wielo(n, k, od, dd) {
+  const p = n >= 2 && n <= 4 ? 'Są ' + SLOWNIE[n] : 'Jest ' + SLOWNIE[n];
+  return p + ' [[wielokrotności]] liczby ' + k + ' większych niż ' + od + ' i jednocześnie mniejszych niż ' + dd + '.';
+}
+function dlaczegoNwd(a, b) {
+  const g = gcd(a, b), [m, w] = a < b ? [a, b] : [b, a];
+  if (w % m === 0) return 'sztuczka: ' + m + ' mieści się w ' + w + ' równo (' + m + ' · ' + w / m + ')';
+  if (pierwsza(a) && pierwsza(b)) return 'sztuczka: dwie różne liczby pierwsze';
+  return 'obie dzielą się przez ' + g + ': ' + a + ' = ' + g + ' · ' + a / g + ', ' + b + ' = ' + g + ' · ' + b / g;
+}
+const pamiec = {};
+function zadania(n) {
+  if (pamiec[n]) return pamiec[n];
+  const d = K[n], L = ['a', 'b', 'c', 'd'], PF = ['A', 'B', 'C', 'D'], pf = b => b ? 'P' : 'F', z = [];
+  const f1 = [x => x % 5 === 0, x => x % 9 === 0, x => x % 6 === 0];
+  z.push({ tekst: 'Spośród liczb: ' + d.t1.join(', ') + ' wypisz wszystkie liczby, które są:', pod: ['[[podzielne przez 5]],', '[[podzielne przez 9]],', '[[podzielne przez 3 i jednocześnie przez 2]].'],
+    zasada: 'Punkt za podpunkt, gdy są wszystkie liczby i żadnej złej.', jedn: f1.map((f, i) => ({ lit: L[i], klucz: lista(d.t1.filter(f)) })) });
+  const { a: a2, b: b2, c: c2, d: d2 } = d.t2, ile = ileWielo(c2[1], c2[2], c2[3]);
+  const wiel = []; for (let k = c2[1]; k < c2[3]; k += c2[1]) if (k > c2[2]) wiel.push(k);
+  const z2 = [
+    ['Liczba ' + a2[0] + ' jest [[wielokrotnością]] liczby ' + a2[1] + '.', a2[0] % a2[1] === 0, a2[0] % a2[1] === 0 ? a2[0] + ' = ' + a2[1] + ' · ' + a2[0] / a2[1] : a2[0] + ' : ' + a2[1] + ' nie wychodzi równo'],
+    ['[[NWW]](' + b2[0] + ', ' + b2[1] + ') jest równa ' + b2[2] + '.', lcm(b2[0], b2[1]) === b2[2], 'NWW(' + b2[0] + ', ' + b2[1] + ') = ' + lcm(b2[0], b2[1])],
+    [wielo(c2[0], c2[1], c2[2], c2[3]), ile === c2[0], 'jest ich ' + ile + ': ' + wiel.join(', ')],
+    ['Wszystkie [[wielokrotności]] liczby ' + d2[0] + ' są liczbami ' + d2[1] + '.', d2[1] === 'parzystymi' && d2[0] % 2 === 0,
+      d2[1] === 'nieparzystymi' ? d2[0] + ' · 2 = ' + d2[0] * 2 + ' jest parzysta' : d2[0] % 2 === 0 ? d2[0] + ' jest parzysta, więc każda jej wielokrotność też' : d2[0] + ' · 1 = ' + d2[0] + ' jest nieparzysta'],
+  ];
+  z.push({ tekst: '[[Oceń prawdziwość]] każdego zdania. Zaznacz P, jeśli zdanie jest prawdziwe, lub F, jeśli jest fałszywe.', pf: true, pod: z2.map(x => x[0]),
+    zasada: 'Stuknij to, co Maja zaznaczyła. Puste pole zostaw bez stuknięcia.', jedn: z2.map((x, i) => ({ lit: PF[i], klucz: pf(x[1]), typ: 'pf', uwaga: x[2] })) });
+  z.push({ tekst: 'Oblicz [[największy wspólny dzielnik]] podanych liczb.', pod: d.t3.map(([a, b]) => a + ' i ' + b), jedn: d.t3.map(([a, b], i) => ({ lit: L[i], klucz: String(gcd(a, b)), uwaga: dlaczegoNwd(a, b) })) });
+  z.push({ tekst: 'Oblicz.', pod: d.t4.map(([a, b]) => '[[NWD]](' + a + ', ' + b + ')'), jedn: d.t4.map(([a, b], i) => ({ lit: L[i], klucz: String(gcd(a, b)), uwaga: dlaczegoNwd(a, b) })) });
+  const { a: a5, b: b5, c: c5 } = d.t5;
+  const z5 = [
+    ['[[Największym wspólnym dzielnikiem]] liczb ' + a5[0] + ' i ' + a5[1] + ' jest liczba ' + a5[2] + '.', a5[0], a5[1], a5[2]],
+    ['[[NWD]](' + b5[0] + ', ' + b5[1] + ') jest równy ' + b5[2] + '.', b5[0], b5[1], b5[2]],
+    ['Liczba ' + c5[0] + ' to [[największy wspólny dzielnik]] liczb ' + c5[1] + ' i ' + c5[2] + '.', c5[1], c5[2], c5[0]],
+  ];
+  z.push({ tekst: '[[Oceń poprawność]] poniższych zdań. Zaznacz P, jeśli zdanie jest prawdziwe, lub F, jeśli jest fałszywe.', pf: true, pod: z5.map(x => x[0]),
+    zasada: 'Stuknij to, co Maja zaznaczyła. Puste pole zostaw bez stuknięcia.', jedn: z5.map((x, i) => ({ lit: PF[i], klucz: pf(gcd(x[1], x[2]) === x[3]), typ: 'pf', uwaga: 'NWD(' + x[1] + ', ' + x[2] + ') = ' + gcd(x[1], x[2]) })) });
+  z.push({ tekst: 'Wypisz wszystkie [[dzielniki]] liczby o podanym [[rozkładzie na czynniki pierwsze]].', pod: d.t6.map(c => c.join(' · ')), zasada: 'Punkt za podpunkt, gdy są wszystkie dzielniki i żadnego złego.',
+    jedn: d.t6.map((c, i) => { const N = c.reduce((x, y) => x * y, 1), dz = dzielniki(N); return { lit: L[i], klucz: lista(dz), uwaga: 'to liczba ' + N + ', parami: ' + dz.filter(k => k * k <= N).map(k => k + ' · ' + N / k).join(', ') }; }) });
+  z.push({ tekst: '[[Rozłóż]] podaną liczbę [[na czynniki pierwsze]].', pod: d.t7.map(String), zasada: 'Punkt, gdy w wyniku stoją same liczby pierwsze, a pomnożone dają tę liczbę.',
+    jedn: d.t7.map((x, i) => { const c = czynniki(x); let v = x; const kr = c.map(k => { const s0 = v + ' : ' + k + ' = ' + v / k; v /= k; return s0; }); return { lit: L[i], klucz: x + ' = ' + c.join(' · '), uwaga: 'kreska: ' + kr.join(', ') }; }) });
+  z.push({ tekst: 'Spośród liczb: ' + d.t8.join(', ') + ' wypisz wszystkie liczby:', pod: ['[[pierwsze]],', '[[złożone]].'], zasada: 'Wszystkie dobrze i żadnej złej: 2 p. Jedna pomyłka albo jednej brak: 1 p. Więcej: 0 p.',
+    jedn: [{ lit: 'a', klucz: lista(d.t8.filter(pierwsza)), typ: '2', uwaga: '0 i 1 nie są ani pierwsze, ani złożone' }, { lit: 'b', klucz: lista(d.t8.filter(x => x > 1 && !pierwsza(x))), typ: '2' }] });
+  const dz9 = [2, 4, 5, 10], cyfry = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], dob = k => cyfry.filter(c => (d.t9 * 10 + c) % k === 0);
+  const u9 = ['ostatnia cyfra parzysta', 'dwie ostatnie cyfry dają liczbę podzielną przez 4: ' + dob(4).map(c => String(d.t9 % 10) + c).join(', '), 'na końcu 0 albo 5', 'na końcu 0'];
+  z.push({ tekst: 'W liczbie ' + d.t9 + '_ [[brakuje cyfry]] jedności. Zaznacz wszystkie poprawne odpowiedzi.', pod: dz9.map(k => 'Którą cyfrę należy wstawić w lukę, aby otrzymana liczba była [[podzielna przez ' + k + ']]?'),
+    dopisek: 'Cyfry do wyboru: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9. W zeszycie napisz te, które pasują.', zasada: 'Punkt za podpunkt, gdy są wszystkie dobre cyfry i żadnej złej.',
+    jedn: dz9.map((k, i) => ({ lit: L[i], klucz: lista(dob(k)), uwaga: u9[i] })) });
+  z.forEach((x, i) => { x.nr = i + 1; x.pkt = PKT[i]; x.jedn.forEach(u => { u.id = x.nr + u.lit; u.typ = u.typ || '1'; }); });
+  return (pamiec[n] = z);
+}
+const pkt = (u, v) => u.typ === 'pf' ? (v === u.klucz ? 1 : 0) : u.typ === '2' ? Number(v) || 0 : (v === '1' ? 1 : 0);
+function wynik(n) {
+  const oc = s.oc[n] || {}; let p = 0, spr = 0, wsz = 0; const naZad = [];
+  for (const z of zadania(n)) { let pz = 0; for (const u of z.jedn) { wsz++; if (oc[u.id] === undefined) continue; spr++; pz += pkt(u, oc[u.id]); } naZad.push(pz); p += pz; }
+  return { p, spr, wsz, naZad };
+}
+// Szacunkowa skala procentowa szkół podstawowych; poniżej 30% oceny nie pokazujemy (Jacek: „albo pozytywna od 2−, albo wcale jej nie ma”).
+function ocena(p) {
+  const r = p / MAX * 100;
+  for (const [g, o] of [[100, '6'], [96, '5+'], [90, '5'], [85, '5−'], [81, '4+'], [75, '4'], [70, '4−'], [65, '3+'], [55, '3'], [50, '3−'], [45, '2+'], [35, '2'], [30, '2−']]) if (r >= g) return o;
+  return '';
+}
+let s; try { s = JSON.parse(localStorage.getItem(KLUCZ) || 'null') || {}; } catch (e) { s = {}; }
+const napraw = () => { s.oc = s.oc || {}; s.temat = s.temat || {}; s.tryb = s.tryb || {}; if (s.wybor && !K[s.wybor]) s.wybor = null; };
+napraw();
+const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(s)); } catch (e) { } };
+const ekranEl = document.getElementById('ekran');
+const przycisk = (a, t, p) => '<button class="wz-przycisk' + (p ? ' wz-pelny' : '') + '" type="button" data-a="' + a + '"><span class="t">' + t + '</span></button>';
+const wroc = '<a class="wz-przycisk" href="index.html"><span class="t">Wróć</span></a>';
+const sekcja = (n, t) => '<section class="sekcja"><h2 class="etykieta">' + n + '</h2>' + t + '</section>';
+const kl = t => t.replace(/\[\[(.+?)\]\]/g, '<span class="klucz">$1</span>');
+const INTRO = {
+  pisze: '<p>W zeszycie pisz numer zadania i odpowiedź, na przykład „1a) 575”. Najpierw zadania 9 i 1, na koniec 4 i 6.</p><p>Podkreśl w poleceniu słowo, które mówi, co robić. W prawdzie czy fałszu pisz P albo F przy każdym zdaniu.</p>',
+  co: '<p>Nic nie liczysz. Przy każdym zadaniu stuknij, co trzeba w nim zrobić.</p>',
+  spr: '<p>Dla taty albo mamy: porównaj zeszyt z odpowiedzią i stuknij, co Maja ma. Punkty liczą się same.</p><p class="drugi">Ocena jest szacunkowa: trójka od około 50%, a dokładny próg zależy od szkoły. Poniżej 30% oceny nie ma.</p>',
+};
+function status(n) {
+  const w = wynik(n), tm = s.temat[n] || {}, co = Object.keys(tm).length;
+  if (w.spr) { const o = ocena(w.p); return w.p + ' z ' + MAX + ' pkt.' + (o ? ' · ocena ' + o : ''); }
+  if (co) return 'Co robić: ' + Object.entries(tm).filter(([z, v]) => v === TEMAT_ZAD[z - 1]).length + ' z 9';
+  return 'około 40 min';
+}
+function zadanieHtml(n, z, tryb) {
+  const oc = s.oc[n] || {}, ma = tryb === 'spr' && z.jedn.some(u => oc[u.id] !== undefined);
+  let h = '<section class="wz-karta zad"><h2 class="nr"><span>' + z.nr + '.</span><span class="pkt">[za ' + z.pkt + ' pkt.]</span>' +
+    (NA_KONIEC.includes(z.nr) ? '<span class="na-koniec">na koniec</span>' : '') + (ma ? '<span class="ma">ma ' + wynik(n).naZad[z.nr - 1] + ' z ' + z.pkt + '</span>' : '') + '</h2>' +
+    '<p class="tresc-z">' + kl(z.tekst) + '</p>';
+  if (tryb !== 'spr') {
+    h += '<ol class="pod">' + z.pod.map((p, i) => '<li><span class="lit">' + z.jedn[i].lit + (z.pf ? '.' : ')') + '</span><span>' + kl(p) + '</span></li>').join('') + '</ol>';
+    if (z.dopisek) h += '<p class="drugi">' + z.dopisek + '</p>';
+  }
+  if (tryb === 'co') {
+    const o = (s.temat[n] || {})[z.nr], t = TEMAT_ZAD[z.nr - 1];
+    h += '<div class="wybor">' + Object.entries(TEMATY).map(([k, v]) => {
+      const on = o !== undefined && (k === t || k === o);
+      return '<button class="wz-przycisk" type="button" data-a="temat" data-z="' + z.nr + '" data-v="' + k + '" aria-pressed="' + on + '"' + (on ? ' style="--p-barwa:' + (k === t ? 'var(--wz-stan-pracuje)' : 'var(--wz-blad)') + '"' : '') + '><span class="t">' + v.nazwa + '</span></button>';
+    }).join('') + '</div>';
+    if (o !== undefined) {
+      const ok = o === t, glowa = t === 'nie' ? (ok ? 'Tak, tego nie robiliśmy.' : o === 'nwd' ? 'Prawie.' : 'Tego nie robiliśmy.') : (ok ? 'Tak, to ' : 'To ') + TEMATY[t].nazwa + '.';
+      h += '<div class="wz-karta dla-ciebie" role="status"><p><b>' + glowa + '</b></p><p>' + (RADA_ZAD[z.nr] || TEMATY[t].rada) + '</p></div>';
+    }
+  }
+  if (tryb === 'spr') {
+    if (z.zasada) h += '<p class="drugi">' + z.zasada + '</p>';
+    h += '<ul class="jednostki">' + z.jedn.map((u, i) => {
+      const v = oc[u.id], max = u.typ === '2' ? 2 : 1;
+      const opcje = u.typ === 'pf' ? [['P', 'P'], ['F', 'F']] : u.typ === '2' ? [['0', '0 p.'], ['1', '1 p.'], ['2', '2 p.']] : [['1', 'Dobrze'], ['0', 'Źle']];
+      const btn = opcje.map(([val, nap]) => {
+        const on = v === val, p = pkt(u, val);
+        return '<button class="wz-przycisk" type="button" data-a="oc" data-u="' + u.id + '" data-v="' + val + '" aria-pressed="' + on + '"' +
+          (on ? ' style="--p-barwa:' + (p === 0 ? 'var(--wz-blad)' : p === max ? 'var(--wz-stan-pracuje)' : 'var(--wz-akcent)') + '"' : '') + '><span class="t">' + (on ? (p ? '✓ ' : '✗ ') : '') + nap + '</span></button>';
+      }).join('');
+      return '<li class="jedn"><span class="lit">' + u.lit + (z.pf ? '.' : ')') + '</span><div class="opis"><span class="drugi">' + kl(z.pod[i]) + '</span><b>' + u.klucz + '</b>' + (u.uwaga ? '<span class="drugi">' + u.uwaga + '</span>' : '') + '</div><div class="oceny">' + btn + '</div></li>';
+    }).join('') + '</ul>';
+  }
+  return h + '</section>';
+}
+function rysuj(zostan) {
+  const y = scrollY, n = s.wybor;
+  let t = '', dol = '';
+  if (!n) {
+    t = sekcja('Klasówki próbne', '<div class="wz-karta"><p>Pięć klasówek, w każdej wszystkie zadania jak na prawdziwej. Dziś Maja pisze całe C i F, a w D, E i G tylko pokazuje, co robić.</p></div>') +
+      sekcja('Wybierz', '<div class="lista-k">' + NAZWY.map(k => '<button class="wz-przycisk wz-wiersz" type="button" data-a="otworz" data-k="' + k + '"><span class="t">Klasówka ' + k + '</span><span class="drugi">' + status(k) + '</span></button>').join('') + '</div>');
+    dol = wroc;
+  } else {
+    const tryb = s.tryb[n] || 'pisze';
+    t = '<div class="gdzie"><span>Klasówka ' + n + ' · 9 zadań · ' + MAX + ' pkt.</span></div>' +
+      '<div class="tryby">' + [['pisze', 'Maja pisze'], ['co', 'Co robić'], ['spr', 'Sprawdź']].map(([k, v]) => '<button class="wz-przycisk" type="button" data-a="tryb" data-t="' + k + '" aria-pressed="' + (k === tryb) + '"><span class="t">' + v + '</span></button>').join('') + '</div>' +
+      '<div class="wz-karta">' + INTRO[tryb] + '</div>' + zadania(n).map(z => zadanieHtml(n, z, tryb)).join('');
+    if (tryb === 'spr') {
+      t += '<button class="wz-przycisk wz-wiersz cichy" type="button" data-a="od-nowa"><span class="t">Wyczyść sprawdzanie tej klasówki</span></button>';
+      const w = wynik(n), o = ocena(w.p);
+      dol = '<p class="wynik" role="status">' + w.p + ' z ' + MAX + ' pkt. · ' + Math.round(w.p / MAX * 100) + '%' + (o ? ' · ocena ' + o : '') + '<span class="drugi"> · sprawdzone ' + w.spr + ' z ' + w.wsz + '</span></p>' +
+        '<div class="wz-rzad">' + przycisk('lista', 'Wszystkie klasówki') + przycisk('wyslij', 'Wyślij do Kiro', true) + '</div>';
+    } else dol = przycisk('lista', 'Wszystkie klasówki');
+  }
+  ekranEl.innerHTML = '<div class="tresc">' + t + '</div><div class="dol">' + dol + '</div>';
+  scrollTo(0, zostan ? y : 0);
+}
+function podsumowanie() {
+  const n = s.wybor, w = wynik(n), o = ocena(w.p), oc = s.oc[n] || {}, zs = zadania(n);
+  const zle = []; for (const z of zs) for (const u of z.jedn) if (oc[u.id] !== undefined && pkt(u, oc[u.id]) < (u.typ === '2' ? 2 : 1)) zle.push(u.id + ' (dobrze: ' + u.klucz + ')');
+  return 'Klasówka próbna ' + n + ': ' + w.p + ' z ' + MAX + ' pkt. (' + Math.round(w.p / MAX * 100) + '%)' + (o ? ', ocena około ' + o : '') + ', sprawdzone ' + w.spr + ' z ' + w.wsz + '. Zadania: ' + zs.map((z, i) => z.nr + ': ' + w.naZad[i] + '/' + z.pkt).join(', ') + '.' + (zle.length ? ' Źle albo częściowo: ' + zle.join('; ') + '.' : '');
+}
+async function wyslij(b) {
+  const t = b.querySelector('.t'), w = podsumowanie();
+  try {
+    const st = await fetch('/api/stan', { cache: 'no-store' }); const j = st.ok ? await st.json() : null;
+    if (!(j && j.ok)) throw 0;
+    const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc: 'Z aplikacji lekcji (Kasia z Mają, krok „Klasówki próbne”): ' + w + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica: co poprawić.)' }) });
+    if (!r.ok) throw 0;
+    t.textContent = 'Wysłane do Kiro';
+  } catch (e) {
+    if (navigator.share) { try { await navigator.share({ text: w }); return; } catch (e2) { if (e2.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(w); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e3) { t.textContent = 'Nie wyszło'; }
+  }
+}
+// Ctrl+Z cofa ostatnie stuknięcie, Ctrl+Y je ponawia.
+const hist = [], pon = [];
+function zmiana(fn) { hist.push(JSON.stringify(s)); if (hist.length > 100) hist.shift(); pon.length = 0; fn(); zapisz(); rysuj(true); }
+function wroc0(z, do0) { do0.push(JSON.stringify(s)); s = JSON.parse(z.pop()); napraw(); zapisz(); rysuj(true); }
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey && hist.length) { e.preventDefault(); wroc0(hist, pon); }
+  else if ((k === 'y' || (k === 'z' && e.shiftKey)) && pon.length) { e.preventDefault(); wroc0(pon, hist); }
+});
+ekranEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, n = s.wybor;
+  if (a === 'wyslij') return wyslij(b);
+  if (a === 'otworz') { s.wybor = b.dataset.k; zapisz(); return rysuj(false); }
+  if (a === 'lista') { s.wybor = null; zapisz(); return rysuj(false); }
+  if (a === 'tryb') { s.tryb[n] = b.dataset.t; zapisz(); return rysuj(false); }
+  if (a === 'oc') return zmiana(() => { const oc = s.oc[n] = s.oc[n] || {}, u = b.dataset.u, v = b.dataset.v; if (oc[u] === v) delete oc[u]; else oc[u] = v; });
+  if (a === 'temat') return zmiana(() => { const tm = s.temat[n] = s.temat[n] || {}, z = b.dataset.z, v = b.dataset.v; if (tm[z] === v) delete tm[z]; else tm[z] = v; });
+  if (a === 'od-nowa') {
+    const stary = JSON.stringify(s);
+    zmiana(() => { delete s.oc[n]; });
+    if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => { s = JSON.parse(stary); napraw(); zapisz(); rysuj(true); }, 'Cofnij');
+  }
+});
+rysuj(true);
+</script>
+</body>
+</html>
