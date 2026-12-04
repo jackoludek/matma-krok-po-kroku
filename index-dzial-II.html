@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Matma Mai">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
+<title>Matma Mai</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikona-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="ikona-16.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="jezyk.css">
+<script src="jezyk.js" defer></script>
+<style>
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Jeden ekran, jedno zdanie dla Mai. W aplikacji na laptopie pole rozmawia z Kiro. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
+main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
+.tresc { display: grid; gap: 40px; align-content: start; padding: 8px 0 40px; }
+.sekcja { display: grid; gap: 8px; }
+.sekcja > * { margin: 0; }
+.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
+.tresc > * { margin: 0; }
+.gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.zdanie { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+.zdanie.duze { font-size: 28px; line-height: 36px; }
+.dla-ciebie { display: grid; gap: 12px; background: var(--wz-tlo-drugie); }
+.dla-ciebie > p { margin: 0; }
+.potem { display: grid; gap: 12px; justify-items: start; }
+.slowo { justify-self: stretch; display: grid; gap: 4px; }
+.slowo .przyklad { color: var(--wz-tekst-drugi); }
+.rozwin { width: 100%; }
+a.wz-przycisk { text-decoration: none; }
+.linki { display: grid; gap: 8px; }
+.linki > a { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.linki > .przeciagany { position: relative; z-index: 2; transition: none; cursor: grabbing; box-shadow: 0 8px 24px rgba(0, 0, 0, .18), var(--wz-szklo-brzeg); }
+.rozwin > svg { flex: none; transition: transform var(--wz-czas-zwykly) var(--wz-krzywa-standard); }
+.rozwin[aria-expanded="true"] > svg { transform: rotate(180deg); }
+.dla-ciebie[hidden], .stare[hidden] { display: none !important; }
+.stare { display: grid; gap: 12px; }
+b { font-weight: 600; }
+.kreska { display: inline-grid; grid-template-columns: auto auto; font-size: 22px; line-height: 30px; font-variant-numeric: tabular-nums; }
+.kreska span:nth-child(odd) { text-align: right; padding-right: 12px; }
+.kreska span:nth-child(even) { min-width: 16px; padding-left: 12px; border-left: 2px solid currentColor; }
+textarea.wz-pole { display: block; width: 100%; min-height: 96px; padding: 12px; font-size: 17px; line-height: 24px; resize: none; overflow-y: hidden; }
+/* Pole jak w czacie Kiro: tekst, pod nim mikrofon i strzałka. */
+.pudlo { display: grid; gap: 8px; padding: 12px 12px 12px 16px; }
+.pudlo:focus-within { outline: 2px solid var(--wz-fokus); outline-offset: 1px; }
+.pudlo textarea { display: block; width: 100%; box-sizing: border-box; min-height: 72px; margin: 0; padding: 4px 0 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; resize: none; overflow-y: hidden; }
+.pudlo textarea::placeholder { color: var(--wz-tekst-drugi); }
+.pudlo-dol { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+.pudlo-dol .info { flex: 1; min-width: 0; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.pudlo-dol .wz-kolko { --p-wys: 36px; }
+@media (pointer: coarse) { .pudlo-dol .wz-kolko { --p-wys: 48px; } }
+.pudlo.nagrywa { box-shadow: 0 0 0 2px var(--wz-stan-skonczyl); border-color: transparent; }
+.pudlo.nagrywa .mik { --p-tlo: var(--wz-stan-skonczyl); --p-napis: #ffffff; --p-blask: var(--wz-szklo-blask-pelny); }
+.wyslij-k { --p-tlo: color-mix(in srgb, var(--wz-akcent) 16%, var(--wz-karta)); --p-napis: var(--wz-akcent); }
+.watek { display: grid; gap: 12px; }
+.watek-tresc { display: grid; gap: 12px; }
+.watek-tresc[hidden] { display: none !important; }
+/* Uchwyt wysokości pola, jak w polu czatu Kiro: łuk w prawym górnym rogu. */
+.pudlo { position: relative; }
+.pudlo > textarea { padding-right: 20px; }
+.uchwyt-pola { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 0 var(--wz-promien-karta) 0 8px; background: none; color: var(--wz-tekst-drugi); cursor: ns-resize; touch-action: none; }
+.uchwyt-pola:hover, .uchwyt-pola.ciagnie { color: var(--wz-tekst); }
+.uchwyt-pola:focus-visible { outline: 2px solid var(--wz-fokus); outline-offset: -2px; }
+@media (pointer: coarse) { .uchwyt-pola { width: 48px; height: 48px; } }
+.pyt { justify-self: end; max-width: 85%; margin: 0; padding: 12px 16px; border: 1px solid var(--wz-obwodka); border-radius: 18px; background: var(--wz-tlo-drugie); white-space: pre-wrap; overflow-wrap: anywhere; }
+.odp { display: grid; gap: 12px; }
+.odp > * { margin: 0; }
+.odp ul, .odp ol { padding-left: 24px; }
+.odp li + li { margin-top: 4px; }
+.odp.czeka { color: var(--wz-tekst-drugi); }
+.odp.blad { color: var(--wz-blad); }
+main.wz-siatka > .dol {
+  grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
+  margin: 0 calc(-1 * var(--k-m));
+  padding: 12px var(--k-m) max(12px, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--wz-tlo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+/* Przyciski na liniach siatki: koło Wróć na środku dwóch kolumn, Dalej do końca treści. */
+.dol > .wz-przycisk { grid-column: 1 / -1; }
+.dol > .wz-kolko { grid-column: 1 / 3; justify-self: center; }
+.dol > .wz-kolko + .wz-pelny { grid-column: 3 / -1; }
+@media (min-width: 600px) {
+  main.wz-siatka > * { grid-column: 3 / 11; }
+  main.wz-siatka > .dol { grid-column: 1 / -1; }
+  .dol > .wz-przycisk { grid-column: 3 / 11; }
+  .dol > .wz-kolko { grid-column: 3 / 4; }
+  .dol > .wz-kolko + .wz-pelny { grid-column: 4 / 11; }
+}
+@media (min-width: 1000px) {
+  main.wz-siatka > * { grid-column: 4 / 10; }
+  main.wz-siatka > .dol { grid-column: 1 / -1; }
+  .dol > .wz-przycisk { grid-column: 4 / 10; }
+  .dol > .wz-kolko { grid-column: 4 / 5; }
+  .dol > .wz-kolko + .wz-pelny { grid-column: 5 / 10; }
+}
+</style>
+</head>
+<body>
+<main class="wz-siatka" id="ekran"></main>
+<script>
+'use strict';
+const KLUCZ = 'matma-mai-sobota-2';
+const PRZEDROSTEK = 'Z aplikacji lekcji';
+const SVG = (d, w = 2) => '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="' + w + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+const WSTECZ = SVG('<path d="M10.5 3 5.5 8l5 5"/>');
+const MIK = SVG('<rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25"/><path d="M3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5"/>', 1.6);
+const STRZALKA = SVG('<path d="M8 13.5V2.5M3.5 7 8 2.5 12.5 7"/>');
+const W_DOL = SVG('<path d="M3.5 6 8 10.5 12.5 6"/>');
+const LUK = SVG('<path d="M4 4a8 8 0 0 1 8 8"/>', 1.6);
+// Krótkie ćwiczenia na starcie; kolejność ustawia Kasia przeciąganiem (zapis w localStorage).
+const CWICZENIA = [
+  { id: 'klasowki', adres: 'klasowki.html', nazwa: 'Klasówki próbne', czas: '40–60 min' },
+  { id: 'powtorka', adres: 'powtorka.html', nazwa: 'Powtórka', czas: '10 min' },
+  { id: 'rozpoznaj', adres: 'rozpoznaj.html', nazwa: 'Rozpoznaj zadanie', czas: '5 min' },
+  { id: 'zakryj', adres: 'zakryj.html', nazwa: 'Zakryj, napisz, sprawdź', czas: '5–8 min' },
+];
+const KOLEJNOSC = 'matma-kolejnosc-cwiczen';
+function cwiczenia() {
+  let k = []; try { k = JSON.parse(localStorage.getItem(KOLEJNOSC) || '[]'); } catch (e) { }
+  const nr = c => { const i = Array.isArray(k) ? k.indexOf(c.id) : -1; return i < 0 ? 100 + CWICZENIA.indexOf(c) : i; };
+  return [...CWICZENIA].sort((a, b) => nr(a) - nr(b));
+}
+// Odpowiedź do zadania Maja widzi na ekranie razem z mamą, więc stoi schowana, aż Kasia ją rozwinie (Jacek, 28.11.2026).
+const rozwiniete = new Set();
+const stareWidac = new Set();
+const kreska = w => '<div class="kreska">' + w.map(([a, b]) => '<span>' + a + '</span><span>' + b + '</span>').join('') + '</div>';
+
+// Każdy krok: zdanie dla Mai, co dalej, odpowiedź i jedna podpowiedź, gdy nie idzie.
+const KROKI = [
+  { id: 'pieniadze', nazwa: 'Pieniądze', czas: '5 min',
+    znaczy: 'Połowa to podział na dwie równe części, czyli dzielenie przez 2. Na klasówce siedzi w rozkładzie (12 : 2 = 6) i w NWD, więc bez niej staje reszta.',
+    jak: 'Napisz albo połóż na stole: „20 zł dla dwóch osób po równo”. Na pieniądzach Maja liczy pewniej niż na gołych liczbach.',
+    zdanie: '„Masz 20 zł i dzielisz się po równo z Alą. Ile dostaje każda?”',
+    potem: 'Potem to samo dla 10, 40 i 100 zł.',
+    dobrze: '10, 5, 20 i 50 zł.',
+    nieIdzie: 'połóż na stole monety i niech rozdzieli je na dwie kupki.' },
+  { id: 'pierwsze', nazwa: 'Liczby pierwsze', czas: '10 min',
+    znaczy: 'Liczba pierwsza dzieli się tylko przez 1 i przez samą siebie. Inaczej: nie da się jej zapisać jako mnożenia dwóch liczb większych od 1. 21 = 3 · 7, więc 21 nie jest pierwsza (to liczba złożona). 23 tak się nie da, więc jest pierwsza. 0 i 1 nie są ani pierwsze, ani złożone.',
+    jak: 'Sprawdzaj po kolei: dzieli się przez 2? Przez 3? Przez 5? Przez 7? Gdy liczba większa od 7 nie dzieli się przez żadną z nich, jest pierwsza (to działa dla liczb do 120). Na klasówkę Maja uczy się listy na pamięć: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29.',
+    zdanie: '„Liczba pierwsza dzieli się tylko przez 1 i przez samą siebie.”',
+    potem: 'Prościej: pierwszej liczby nie da się zapisać jako mnożenia dwóch liczb większych od 1. 12 = 3 · 4, więc nie jest pierwsza. 7 da się zapisać tylko jako 1 · 7, więc jest pierwsza. Potem Maja uczy się listy na pamięć jak numeru telefonu.',
+    dobrze: '2, 3, 5, 7, 11, 13, 17, 19, 23, 29.',
+    nieIdzie: 'napisz przy liczbie: „Dzieli się przez 2? Przez 3? Przez 5?”. 27 dzieli się przez 3 (3 · 9), więc nie jest pierwsza. 23 nie dzieli się przez 2, 3, 5 ani 7, więc jest.' },
+  { id: 'sprawdzenie', nazwa: 'Sprawdzenie', czas: '5 min',
+    znaczy: 'Złożona to liczba, która nie jest pierwsza, bo ma jeszcze inny dzielnik: 15 dzieli się przez 3 i 5.',
+    jak: 'Przy każdej liczbie to samo pytanie na piśmie: „Dzieli się przez 2? Przez 3? Przez 5?”. Gdy przez którąś tak, liczba nie jest pierwsza.',
+    zdanie: '„Zakreśl liczby pierwsze: 2, 9, 11, 15, 17, 27, 29, 33.”',
+    potem: 'Najpierw napisz jej te liczby w zeszycie.',
+    dobrze: '2, 11, 17, 29.',
+    nieIdzie: 'napisz obok: „Dzieli się przez 3?”. 9 = 3 · 3, 15 = 3 · 5, 27 = 3 · 9, 33 = 3 · 11, więc żadna z nich nie jest pierwsza.' },
+  { id: 'rozklad', nazwa: 'Rozkład', czas: '5 min',
+    znaczy: 'Czynnik to liczba w mnożeniu: w 2 · 6 czynniki to 2 i 6. Rozłożyć na czynniki pierwsze to zapisać liczbę jako mnożenie samych liczb pierwszych: 12 = 2 · 2 · 3. Zapis 12 = 3 · 4 jest zły, bo 4 nie jest liczbą pierwszą.',
+    jak: 'Kreska: po lewej liczba, po prawej to, przez co dzielisz. Dzielisz przez 2, dopóki się da, potem przez 3, potem przez 5. Kończysz, gdy po lewej zostanie 1. Wynik to liczby z prawej, a sprawdzenie to pomnożyć je z powrotem.',
+    zdanie: '„Rozbijemy liczbę na najmniejsze klocki, których już nie da się rozbić.”',
+    potem: '<span>Na klasówce brzmi to tak: „Rozłóż liczbę na czynniki pierwsze”, czyli zapisz ją jako mnożenie samych liczb pierwszych. Niech Maja zapamięta to zdanie.</span><span>12 = 3 · 4, ale 4 da się jeszcze rozbić na 2 · 2, więc 12 = 2 · 2 · 3. Klocki 2, 3, 5, 7 już się nie rozbijają. Na klasówce zapisuje się to kreską: dzielisz przez 2, potem przez 3, potem przez 5, aż zostanie 1.</span>' + kreska([[12, 2], [6, 2], [3, 3], [1, '']]) + '<b>12 = 2 · 2 · 3</b>',
+    nieIdzie: 'nie wie, ile to 12 : 2? Zapytaj: „Połowa z 12 zł?”' },
+  { id: 'rozklad-sama', nazwa: 'Rozkład, Maja sama', czas: '10 min',
+    znaczy: 'Maja robi kreskę sama. Wynik jest dobry, gdy z prawej stoją same liczby pierwsze, a pomnożone dają liczbę z początku: 2 · 3 · 3 = 18.',
+    jak: 'Gdy utknie, napisz jej: „Dzieli się przez 2? Przez 3? Przez 5?”. Parzysta dzieli się przez 2. Gdy suma cyfr dzieli się przez 3, cała liczba też: przy 15 suma 1 + 5 = 6, więc 15 : 3 = 5.',
+    zdanie: '„Teraz ty: 18, 20, 30 i 36.”',
+    dobrze: '18 = 2 · 3 · 3<br>20 = 2 · 2 · 5<br>30 = 2 · 3 · 5<br>36 = 2 · 2 · 3 · 3',
+    nieIdzie: 'utknęła na 9 albo 15? Suma cyfr dzieli się przez 3, więc dziel przez 3.' },
+  { id: 'polowa', nazwa: 'Niedziela: połowa', czas: '5 min',
+    znaczy: 'Połowa dużej liczby w pamięci: dziesiątki osobno, jedności osobno, na końcu dodać. 36 to 30 i 6, połowy to 15 i 3, razem 18.',
+    jak: 'Przy nieparzystej liczbie dziesiątek (30, 50, 70) połowa kończy się na 5: połowa z 30 to 15. Sprawdzenie zawsze dodawaniem: 18 + 18 = 36.',
+    zdanie: '„Masz 36 zł i dzielisz się po równo z Alą. Ile dostaje każda?”',
+    potem: 'Sztuczka: 36 to 30 i 6, połowa to 15 i 3, razem 18. Potem to samo dla 14, 16, 18, 24, 28 i 40 zł. Zadania piszcie na kartce, a nie mówcie.',
+    dobrze: '18, potem 7, 8, 9, 12, 14 i 20 zł.',
+    nieIdzie: 'połóż na stole monety i niech rozdzieli je na dwie kupki.' },
+  // Słowa poleceń: jedno wyjaśnienie, które rozumie i rodzic, i Maja, z przykładem (Jacek, 29.11.2026: „te pomoce muszą być dla nas obu”).
+  { id: 'slowa', nazwa: 'Słowa z klasówki', czas: '10 min',
+    znaczy: 'Te słowa stoją w poleceniach. Maja zna sposób, ale gubi punkty, bo nie wie, o co polecenie prosi.',
+    jak: 'Zacznij od dzielnika i wielokrotności, bo reszta z nich wynika. Przykład z 6 i 12 pokazuje oba naraz: 6 jest dzielnikiem 12, a 12 jest wielokrotnością 6.',
+    zdanie: '„Każde polecenie na klasówce ma słowo, które mówi, co robić. Poznamy pięć takich słów.”',
+    potem: '<span>Maja czyta sama słowo i przykład. Potem pisze w zeszycie własny przykład do każdego słowa, a Ty sprawdzasz z przykładem obok.</span>' +
+      '<div class="wz-karta slowo"><b>Dzielnik</b><span>Liczba, przez którą dzielisz bez reszty.</span><span class="przyklad">Dzielniki 12 to 1, 2, 3, 4, 6 i 12. 5 nie jest, bo 12 : 5 nie wychodzi równo.</span></div>' +
+      '<div class="wz-karta slowo"><b>Wielokrotność</b><span>Wynik z tabliczki mnożenia danej liczby.</span><span class="przyklad">Wielokrotności 6 to 6, 12, 18, 24… Czyli 12 jest wielokrotnością 6, a 6 jest dzielnikiem 12.</span></div>' +
+      '<div class="wz-karta slowo"><b>NWD, czyli największy wspólny dzielnik</b><span>Największa liczba, przez którą dzielą się obie liczby.</span><span class="przyklad">NWD(12, 18) = 6, bo 12 : 6 = 2 i 18 : 6 = 3, a większej takiej liczby nie ma.</span></div>' +
+      '<div class="wz-karta slowo"><b>Rozłóż na czynniki pierwsze</b><span>Zapisz liczbę jako mnożenie samych liczb pierwszych: 2, 3, 5, 7, 11…</span><span class="przyklad">12 = 2 · 2 · 3. Nie 3 · 4, bo 4 da się jeszcze rozbić na 2 · 2.</span></div>' +
+      '<div class="wz-karta slowo"><b>Oceń prawdziwość</b><span>Przy każdym zdaniu zaznacz P (prawda) albo F (fałsz).</span><span class="przyklad">„6 jest dzielnikiem 12” to P. Puste pole to zawsze 0 punktów, więc gdy nie wiesz, zgaduj.</span></div>',
+    dobrze: 'przykład Mai jest dobry, gdy pasuje do opisu. Na przykład dzielnik 10 to 5, wielokrotność 4 to 8, NWD(6, 9) = 3, 10 = 2 · 5.',
+    nieIdzie: 'niech podkreśli w poleceniu jedno słowo, na przykład „rozłóż”, i znajdzie je tu na liście.' },
+  { id: 'nwd-sztuczki', nazwa: 'NWD: dwie sztuczki', czas: '5 min',
+    znaczy: 'Wspólny dzielnik to liczba, przez którą dzielą się obie liczby. Dla 12 i 18 są to 1, 2, 3 i 6, a największy z nich, 6, to NWD.',
+    jak: 'Sztuczka 1: gdy większa liczba jest wielokrotnością mniejszej (90 · 2 = 180), NWD to mniejsza. Obie dzielą się przez nią, a większego dzielnika mniejsza liczba nie ma. Sztuczka 2: dwie różne liczby pierwsze (11 i 17) mają wspólny tylko dzielnik 1.',
+    zdanie: '„Gdy mniejsza liczba mieści się w większej równo, to ona jest NWD.”',
+    potem: 'Przykład: NWD(90, 180) = 90, bo 90 · 2 = 180. Druga sztuczka: dwie różne liczby pierwsze mają NWD 1, na przykład 11 i 17. Potem Maja: NWD(25, 50), NWD(7, 13), NWD(8, 24).',
+    dobrze: '25, 1, 8.',
+    nieIdzie: 'zapytaj: „Czy 25 razy coś daje 50?”' },
+  { id: 'nwd-tabliczka', nazwa: 'NWD: tabliczka', czas: '10 min, gdy jest siła',
+    znaczy: 'Bez sztuczki szukasz największej liczby, przez którą dzielą się obie. 15 = 3 · 5 i 21 = 3 · 7, obie dzielą się przez 3, a przez nic większego razem nie, więc NWD(15, 21) = 3.',
+    jak: 'Idź od góry: czy obie dzielą się przez 7? Przez 6? Przez 5? Pierwsza liczba, która pasuje do obu, to NWD. Dla 10 i 15 pasuje 5 (5 · 2 i 5 · 3).',
+    zdanie: '„NWD to największa liczba, w której tabliczce są obie liczby.”',
+    potem: 'Pokaż na 15 i 21: 15 = 3 · 5, a 21 = 3 · 7. Obie są w tabliczce przez 3, więc NWD = 3. Nic nie dzielimy, szukamy w tabliczce mnożenia. Potem Maja: 10 i 15, 6 i 9, 14 i 21. Gdy idzie ciężko, odpuśćcie: dwie sztuczki dają więcej punktów.',
+    dobrze: '5, 3, 7.',
+    nieIdzie: 'nie każ jej dzielić. Zapytaj: „Ile razy 5 daje 10? A ile razy daje 15?”' },
+  { id: 'prawda-falsz', nazwa: 'Prawda czy fałsz', czas: '5 min',
+    znaczy: 'P to prawda, F to fałsz. Za każde dobrze zaznaczone zdanie jest punkt, za puste nic, więc zgadywanie się opłaca.',
+    jak: 'Zdanie o NWD sprawdzasz w dwóch krokach: czy obie liczby dzielą się przez podaną (24 : 4 = 6, 28 : 4 = 7, tak) i czy nie ma większej. Dla 50 i 100 sztuczka daje 50, więc „NWD = 10” to F.',
+    zdanie: '„W prawdzie czy fałszu nigdy nie zostawiasz pustej kratki.”',
+    potem: 'Maja ocenia P albo F: NWD(24, 28) = 4. NWD(50, 100) = 10. NWD(13, 26) = 1.',
+    dobrze: 'P, F (to 50), F (to 13).',
+    nieIdzie: 'gdy nie wie, niech zgadnie. Pusta kratka to zawsze 0 punktów.' },
+  { id: 'koniec', nazwa: 'Koniec', koniec: true,
+    zdanie: '„Brawo. Każda z tych rzeczy to punkty na klasówce.”',
+    potem: 'Zrób zdjęcie zeszytu i wyślij je Jackowi.' }
+];
+
+let stan = {};
+try { stan = JSON.parse(localStorage.getItem(KLUCZ) || '{}') || {}; } catch (e) { stan = {}; }
+if (!Number.isInteger(stan.krok) || stan.krok < 0 || stan.krok > KROKI.length) stan.krok = 0;
+stan.notatki = stan.notatki || {};
+stan.watek = stan.watek || {};
+const q = new URLSearchParams(location.search);
+if (q.has('krok')) stan.krok = Math.max(0, Math.min(KROKI.length, parseInt(q.get('krok'), 10) || 0));
+
+// Aplikacja na laptopie: strona przychodzi z serwera aplikacji, który rozmawia z Kiro. Na iPhonie (strona w sieci) zostaje sama notatka.
+let zKiro = false;
+
+const ekran = document.getElementById('ekran');
+const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(stan)); } catch (e) { } };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const przycisk = (akcja, napis, pelny) => '<button class="wz-przycisk' + (pelny ? ' wz-pelny' : '') + '" type="button" data-akcja="' + akcja + '"><span class="t">' + napis + '</span></button>';
+const wstecz = '<button class="wz-przycisk wz-kolko" type="button" data-akcja="cofnij" aria-label="Wróć" data-dymek="Wróć">' + WSTECZ + '</button>';
+const krokTeraz = () => KROKI[stan.krok - 1];
+const sekcja = (nazwa, tresc) => '<section class="sekcja"><h2 class="etykieta">' + nazwa + '</h2>' + tresc + '</section>';
+
+function notatki() {
+  let s = 'Matma Mai, ' + new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\n';
+  KROKI.filter(k => !k.koniec).forEach((k, i) => {
+    const wyslane = (stan.watek[k.id] || []).map(w => w.pyt).join(' / ');
+    const t = [(stan.notatki[k.id] || '').trim(), wyslane].filter(Boolean).join(' / ');
+    s += '\n' + (i + 1) + '. ' + k.nazwa + ': ' + (t || '–');
+  });
+  return s;
+}
+
+// ---------- Odpowiedź Kiro: prosty Markdown, bez stopki ----------
+function bezStopki(t) {
+  const L = String(t || '').split('\n');
+  const i = L.findIndex(l => /^\s*>.*(Mniej, ale lepiej|Less, but better)/i.test(l));
+  let k = i < 0 ? L.length : i;
+  while (k > 0 && i >= 0 && /^\s*>/.test(L[k - 1])) k--;
+  return L.slice(0, k).filter(l => !/^\s*>?\s*—\s*Dieter Rams/.test(l)).join('\n').trim();
+}
+function wiersz(el, t) {
+  // **pogrubienie** i `kod` jako tekst, bez HTML z odpowiedzi.
+  const czesci = String(t).split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+  for (const c of czesci) {
+    if (!c) continue;
+    if (/^\*\*[^*]+\*\*$/.test(c)) { const b = document.createElement('b'); b.textContent = c.slice(2, -2); el.appendChild(b); }
+    else el.appendChild(document.createTextNode(c.replace(/^`|`$/g, '').replace(/\*/g, '')));
+  }
+}
+function markdown(t) {
+  const kontener = document.createElement('div');
+  let lista = null, akapit = null;
+  const zamknij = () => { lista = null; akapit = null; };
+  for (let l of bezStopki(t).split('\n')) {
+    l = l.replace(/^\s*>\s?/, '');
+    if (!l.trim()) { zamknij(); continue; }
+    const h = l.match(/^#{1,6}\s+(.*)$/);
+    const p = l.match(/^\s*(?:[-*]|\d+[.)])\s+(.*)$/);
+    if (h) { zamknij(); const e = document.createElement('p'); const b = document.createElement('b'); b.textContent = h[1]; e.appendChild(b); kontener.appendChild(e); continue; }
+    if (p) {
+      akapit = null;
+      if (!lista) { lista = document.createElement(/^\s*\d/.test(l) ? 'ol' : 'ul'); kontener.appendChild(lista); }
+      const li = document.createElement('li'); wiersz(li, p[1]); lista.appendChild(li); continue;
+    }
+    lista = null;
+    if (!akapit) { akapit = document.createElement('p'); kontener.appendChild(akapit); } else akapit.appendChild(document.createTextNode(' '));
+    wiersz(akapit, l.trim());
+  }
+  return [...kontener.childNodes];
+}
+
+// ---------- Rysowanie ----------
+function poleKiro(k) {
+  return '<div class="wz-karta pudlo" data-pudlo="' + k.id + '">' +
+    '<button class="uchwyt-pola" type="button" aria-label="Zmień wysokość pola" data-dymek="Przeciągnij, żeby zmienić wysokość">' + LUK + '</button>' +
+    '<textarea data-pole="' + k.id + '" rows="2" aria-label="Wiadomość do Kiro" placeholder="Jak poszło albo o co zapytać Kiro? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>' +
+    '<div class="pudlo-dol"><span class="info" aria-live="polite"></span>' +
+    '<button class="wz-przycisk wz-kolko mik" type="button" data-akcja="mik" aria-label="Dyktuj" data-dymek="Dyktuj, na końcu powiedz „odbiór”">' + MIK + '</button>' +
+    '<button class="wz-przycisk wz-kolko wyslij-k" type="button" data-akcja="zapytaj" aria-label="Wyślij do Kiro" data-dymek="Wyślij do Kiro (Enter)">' + STRZALKA + '</button>' +
+    '</div></div><div class="watek" data-watek="' + k.id + '"></div>';
+}
+function rysujWatek(id) {
+  const w = ekran.querySelector('[data-watek="' + id + '"]');
+  if (!w) return;
+  w.replaceChildren();
+  const lista = stan.watek[id] || [];
+  if (!lista.length) return;
+  // Cała rozmowa z Kiro chowa się pod jednym przyciskiem (Jacek, 29.11.2026); nowe pytanie ją otwiera.
+  const widac = !(stan.schowane || []).includes(id);
+  const g = document.createElement('button'); g.type = 'button'; g.className = 'wz-przycisk wz-wiersz rozwin'; g.dataset.akcja = 'watek'; g.setAttribute('aria-expanded', String(widac));
+  const gt = document.createElement('span'); gt.className = 't'; gt.textContent = 'Rozmowa z Kiro (' + lista.length + ')'; g.appendChild(gt); g.insertAdjacentHTML('beforeend', W_DOL);
+  w.appendChild(g);
+  const tr = document.createElement('div'); tr.className = 'watek-tresc'; tr.hidden = !widac; w.appendChild(tr);
+  // Widać ostatnie pytanie i odpowiedź, wcześniejsze czekają pod przyciskiem.
+  let stare = null;
+  if (lista.length > 1) {
+    const otw = stareWidac.has(id);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'wz-przycisk wz-wiersz rozwin'; b.dataset.akcja = 'stare'; b.setAttribute('aria-expanded', String(otw));
+    const t = document.createElement('span'); t.className = 't'; t.textContent = 'Wcześniejsze pytania (' + (lista.length - 1) + ')'; b.appendChild(t); b.insertAdjacentHTML('beforeend', W_DOL);
+    tr.appendChild(b);
+    stare = document.createElement('div'); stare.className = 'stare'; stare.hidden = !otw; tr.appendChild(stare);
+  }
+  lista.forEach((x, nr) => {
+    const cel = stare && nr < lista.length - 1 ? stare : tr;
+    const p = document.createElement('p'); p.className = 'pyt'; p.textContent = x.pyt; cel.appendChild(p);
+    const o = document.createElement('div');
+    o.className = 'wz-karta odp' + (x.stan === 'czeka' ? ' czeka' : x.stan === 'blad' ? ' blad' : '');
+    if (x.odp) o.append(...markdown(x.odp));
+    else { const t = document.createElement('p'); t.textContent = x.stan === 'blad' ? (x.blad || 'Kiro nie odpowiedział. Spróbuj jeszcze raz.') : 'Kiro myśli…'; o.appendChild(t); }
+    if (x.odp && x.stan === 'czeka') { const t = document.createElement('p'); t.className = 'drugi'; t.textContent = 'Kiro jeszcze pisze…'; o.appendChild(t); }
+    cel.appendChild(o);
+  });
+}
+
+function rysuj() {
+  let s;
+  if (stan.krok === 0) {
+    s = '<div class="tresc"><div class="gdzie"><span>Lekcja krok po kroku</span></div>' +
+      '<div class="wz-karta zdanie duze">Zeszyt, długopis i Maja obok.</div>' +
+      '<p>Maja czyta zdania z ramek sama, a działania dostaje na piśmie. Nie odpytuj jej głosem w trakcie pracy. Gdy się zatnie, po 2 minutach pokaż podpowiedź i idźcie dalej.' + (zKiro ? ' Gdy coś nie idzie, zapytaj Kiro w polu na dole karty.' : '') + '</p>' +
+      sekcja('Krótkie ćwiczenia osobno', '<div class="linki" aria-label="Ćwiczenia. Kolejność zmienisz przytrzymaniem i przeciągnięciem albo Alt i strzałką.">' +
+        cwiczenia().map(c => '<a class="wz-przycisk wz-wiersz" data-id="' + c.id + '" href="' + c.adres + '" draggable="false"><span class="t">' + c.nazwa + '</span><span class="drugi">' + c.czas + '</span></a>').join('') + '</div>') + '</div>' +
+      '<div class="dol">' + przycisk('dalej', 'Zaczynamy', true) + '</div>';
+  } else {
+    const k = krokTeraz(), n = stan.krok, ile = KROKI.length;
+    s = '<div class="tresc"><div class="gdzie"><span>' + k.nazwa + (k.czas ? ' · ' + k.czas : '') + '</span>' +
+      '<div class="wz-pasek-postepu" role="progressbar" aria-label="Postęp" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + n + '" style="--k-ile:' + (n / ile * 100) + '%"><i></i></div></div>' +
+      sekcja('Daj Mai przeczytać', '<div class="wz-karta zdanie">' + k.zdanie + '</div>') +
+      (k.potem ? sekcja(k.koniec ? 'Ty' : 'Co robicie', '<div class="potem">' + k.potem + '</div>') : '');
+    if (!k.koniec) {
+      const otw = rozwiniete.has(k.id);
+      s += sekcja('Tylko dla Ciebie', '<button class="wz-przycisk wz-wiersz rozwin" type="button" data-akcja="rozwin" aria-expanded="' + otw + '" aria-controls="odp-' + k.id + '"><span class="t">' + (k.dobrze ? 'Wyjaśnienie i odpowiedź' : 'Wyjaśnienie i podpowiedź') + '</span>' + W_DOL + '</button>' +
+        '<div class="wz-karta dla-ciebie" id="odp-' + k.id + '"' + (otw ? '' : ' hidden') + '>' + (k.znaczy ? '<p><b>Co to znaczy:</b> ' + k.znaczy + '</p>' : '') + (k.jak ? '<p><b>Jak wytłumaczyć:</b> ' + k.jak + '</p>' : '') + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>') +
+        (zKiro ? sekcja('Notatka albo pytanie do Kiro', poleKiro(k)) : '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>');
+    } else if (zKiro) {
+      s += '<div class="watek" data-watek="koniec"></div>';
+    }
+    s += '</div><div class="dol">' + wstecz + (k.koniec ? przycisk('wyslij', zKiro ? 'Wyślij notatki do Kiro' : 'Wyślij notatki', true) : przycisk('dalej', 'Dalej', true)) + '</div>';
+  }
+  if (M.slucha) mowaStop('');
+  ekran.innerHTML = s;
+  const t = ekran.querySelector('textarea'); if (t) dopasuj(t);
+  if (stan.krok > 0) rysujWatek(krokTeraz().id);
+}
+function dopasuj(t) {
+  // Wysokość ustawiona uchwytem zostaje; bez niej pole rośnie samo z tekstem.
+  const reczna = t.closest('.pudlo') ? (stan.wysPola || 0) : 0;
+  t.style.height = 'auto';
+  const chce = t.scrollHeight + 2, h = reczna || Math.min(chce, Math.max(120, Math.round(innerHeight * 0.45)));
+  t.style.height = h + 'px';
+  t.style.overflowY = chce > h ? 'auto' : 'hidden';
+  if (document.activeElement === t && t.selectionEnd === t.value.length) t.scrollTop = t.scrollHeight;
+}
+function idz(o) {
+  const n = stan.krok + o; if (n < 0 || n > KROKI.length) return;
+  stan.krok = n; zapisz(); rysuj(); scrollTo(0, 0);
+}
+function info(t) { const e = ekran.querySelector('.pudlo .info'); if (e) e.textContent = t || ''; }
+
+// ---------- Kiro: wysłanie i odpowiedź ----------
+async function zapytaj(id, tekst) {
+  const k = KROKI.find(x => x.id === id) || { nazwa: id };
+  const pyt = tekst.trim();
+  if (!pyt) return;
+  const lista = stan.watek[id] = stan.watek[id] || [];
+  const x = { pyt, odp: '', stan: 'czeka', od: Date.now() };
+  lista.push(x);
+  stan.schowane = (stan.schowane || []).filter(z => z !== id);
+  stan.notatki[id] = ''; zapisz();
+  const p = ekran.querySelector('textarea[data-pole="' + id + '"]'); if (p) { p.value = ''; dopasuj(p); }
+  rysujWatek(id);
+  const tresc = PRZEDROSTEK + ' (Kasia z Mają, krok „' + k.nazwa + '”): ' + pyt + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica. Odpowiedź idzie do okna aplikacji.)';
+  try {
+    const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.blad || 'Kiro nie przyjął wiadomości.');
+    x.od = j.od || x.od; zapisz();
+    sledz(id, x);
+  } catch (e) {
+    Object.assign(x, { stan: 'blad', blad: (e && e.message) || 'Kiro nie odpowiada.' }); zapisz(); rysujWatek(id);
+  }
+}
+const sledzone = new Set();
+function sledz(id, x) {
+  if (sledzone.has(x)) return;
+  sledzone.add(x);
+  const krok = async () => {
+    if (x.stan !== 'czeka') { sledzone.delete(x); return; }
+    if (Date.now() - x.od > 20 * 60000) { Object.assign(x, { stan: 'blad', blad: 'Kiro nie odpowiedział w 20 minut. Zapytaj jeszcze raz.' }); zapisz(); rysujWatek(id); sledzone.delete(x); return; }
+    try {
+      const r = await fetch('/api/odpowiedz?od=' + x.od);
+      if (r.ok) {
+        const j = await r.json();
+        const w = j.wpisy || [];
+        const i = w.findIndex(e => e.t === 'u' && e.x.includes(PRZEDROSTEK) && e.x.includes(x.pyt.slice(0, 40)));
+        if (i >= 0) {
+          const k = w.slice(i + 1).filter(e => e.t === 'k' && e.x.trim());
+          const odp = k.length ? k[k.length - 1].x : '';
+          const koniec = j.stan !== 'pracuje' && k.length > 0;
+          if (odp !== x.odp || koniec) { x.odp = odp; if (koniec) x.stan = 'gotowe'; zapisz(); rysujWatek(id); }
+          if (koniec) { sledzone.delete(x); return; }
+        }
+      }
+    } catch (e) { /* laptop chwilowo nie odpowiada: następna próba za chwilę */ }
+    setTimeout(krok, 2000);
+  };
+  setTimeout(krok, 1500);
+}
+
+// ---------- Mikrofon (Soniox, jak w Kiro Android; koniec słowem „odbiór”) ----------
+const M = { slucha: false, nr: 0 };
+const MOWA_TYPY = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+const zloz = (t) => String(t || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+function slowoKonca(t, s) {
+  const slowa = [...(s.zamknij || []).map(x => [zloz(x), 'zamknij']), ...(s.koniec || []).map(x => [zloz(x), 'wyslij'])].filter(([x]) => x).sort((a, b) => b[0].length - a[0].length);
+  const kawalki = [...String(t).matchAll(/[^\s]+/g)];
+  for (const [fraza, co] of slowa) {
+    const n = fraza.split(' ').length;
+    if (kawalki.length < n) continue;
+    const ogon = kawalki.slice(-n);
+    if (zloz(ogon.map(m => m[0]).join(' ')) === fraza) return { reszta: String(t).slice(0, ogon[0].index).replace(/[\s,;:—–-]+$/u, ''), co };
+  }
+  return null;
+}
+async function mowaStart() {
+  const pole = ekran.querySelector('.pudlo textarea');
+  if (!pole || M.slucha) return;
+  const nr = ++M.nr;
+  Object.assign(M, { slucha: true, pole, id: pole.dataset.pole, baza: pole.value.replace(/\s+$/, '') ? pole.value.replace(/\s+$/, '') + ' ' : '', gotowe: '', start: Date.now(), ostatnio: Date.now(), glos: false, slowa: { koniec: ['odbiór'], zamknij: ['bez odbioru'] }, cisza: 6 });
+  pole.closest('.pudlo').classList.add('nagrywa');
+  info('Słucham… Na końcu powiedz „odbiór”.');
+  let media;
+  try { media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { if (nr === M.nr) mowaStop('Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
+  if (nr !== M.nr || !M.slucha) { media.getTracks().forEach(x => x.stop()); return; }
+  M.media = media;
+  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(media).connect(an); M.poziom = { ac, an, buf: new Float32Array(an.fftSize) }; } catch (e) { M.poziom = null; }
+  const kolejka = [];
+  let ws = null;
+  try {
+    const typ = MOWA_TYPY.find(x => MediaRecorder.isTypeSupported(x));
+    M.rec = new MediaRecorder(media, typ ? { mimeType: typ } : undefined);
+    M.rec.ondataavailable = (e) => { if (!e.data || !e.data.size) return; if (ws && ws.readyState === 1) ws.send(e.data); else if (!ws || ws.readyState === 0) kolejka.push(e.data); };
+    M.rec.start(100);
+  } catch (e) { mowaStop('Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
+  M.zegar = setInterval(mowaPilnuj, 250);
+  let k;
+  try {
+    const r = await fetch('/api/mowa/klucz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sekundy: 900 }) });
+    k = await r.json();
+    if (!r.ok) throw new Error(k.blad || 'Dyktowanie stoi: rozpoznawanie mowy nie odpowiada.');
+  } catch (e) { if (nr === M.nr) mowaStop((e && e.message) || 'Dyktowanie stoi: brak połączenia z rozpoznawaniem mowy.'); return; }
+  if (nr !== M.nr || !M.slucha) return;
+  if (k.slowaKonca && Array.isArray(k.slowaKonca.koniec)) M.slowa = k.slowaKonca;
+  if (Number(k.ciszaSekundy) >= 2) M.cisza = Number(k.ciszaSekundy);
+  const wProtokole = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(k.klucz);
+  ws = wProtokole ? new WebSocket(k.adres, ['soniox-api-key', k.klucz]) : new WebSocket(k.adres);
+  M.ws = ws;
+  ws.onopen = () => { ws.send(JSON.stringify({ ...(k.konfiguracja || {}), ...(wProtokole ? {} : { api_key: k.klucz }) })); for (const x of kolejka.splice(0)) ws.send(x); };
+  ws.onmessage = (e) => { if (nr === M.nr) mowaWiadomosc(e.data); };
+  ws.onclose = () => { if (nr === M.nr && M.slucha) mowaStop('Rozpoznawanie mowy się rozłączyło. Tekst zostaje.'); };
+}
+function mowaPilnuj() {
+  if (!M.slucha) return;
+  const t = Date.now();
+  if (M.poziom) {
+    try { const { an, buf } = M.poziom; an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s = Math.max(s, Math.abs(buf[i])); if (s > 1500 / 32768) { M.ostatnio = t; M.glos = true; } } catch (e) { M.poziom = null; }
+  }
+  if (t - M.start > 15 * 60000) return mowaStop('Dyktowanie skończyło się samo po 15 minutach.');
+  if (!M.glos) { if (t - M.start > 20000) mowaStop('Nic nie słyszę, więc wyłączyłem mikrofon.'); return; }
+  const zostalo = M.cisza * 1000 - (t - M.ostatnio);
+  if (zostalo <= 0) return mowaStop('Koniec po ciszy. Tekst zostaje w polu.');
+  if (zostalo <= Math.min(5000, M.cisza * 500)) info('Cisza · skończę za ' + Math.ceil(zostalo / 1000) + ' s. Powiedz „odbiór”, żeby wysłać.');
+  else info('Słucham… Na końcu powiedz „odbiór”.');
+}
+function mowaWiadomosc(dane) {
+  let d; try { d = JSON.parse(dane); } catch (e) { return; }
+  if (d.error_code) { if (Number(d.error_code) === 402) mowaStop('Dyktowanie stoi: konto rozpoznawania mowy nie ma już środków.'); return; }
+  let tym = '', slowa = false, koniec = false;
+  for (const t of d.tokens || []) {
+    const x = String((t && t.text) || '');
+    if (x === '<end>') koniec = true;
+    if (!x || /^<\w+>$/.test(x)) continue;
+    slowa = true;
+    if (t.is_final) M.gotowe += x; else tym += x;
+  }
+  if (slowa) { M.glos = true; M.ostatnio = Date.now(); }
+  const caly = (M.baza + (M.gotowe + tym).replace(/\s+/g, ' ').trim());
+  if (koniec && M.gotowe.trim()) {
+    const s = slowoKonca(M.baza + M.gotowe.replace(/\s+/g, ' ').trim(), M.slowa);
+    if (s) { wpiszMowe(s.reszta); return mowaStop('', s.co === 'wyslij'); }
+  }
+  wpiszMowe(caly);
+}
+function wpiszMowe(t) {
+  const p = M.pole;
+  if (!p || !p.isConnected) return;
+  p.value = t;
+  stan.notatki[M.id] = t; zapisz();
+  dopasuj(p); p.scrollTop = p.scrollHeight;
+}
+function mowaStop(zdanie, wyslij) {
+  const bylo = M.slucha;
+  M.slucha = false; M.nr++;
+  clearInterval(M.zegar);
+  try { if (M.rec && M.rec.state !== 'inactive') M.rec.stop(); } catch (e) { }
+  const ws = M.ws; M.ws = null;
+  if (ws) { try { if (ws.readyState === 1) ws.send(''); } catch (e) { } setTimeout(() => { try { ws.close(); } catch (e) { } }, 800); }
+  if (M.media) M.media.getTracks().forEach(x => x.stop());
+  if (M.poziom) { try { M.poziom.ac.close(); } catch (e) { } }
+  Object.assign(M, { media: null, rec: null, poziom: null });
+  const pud = M.pole && M.pole.closest('.pudlo'); if (pud) pud.classList.remove('nagrywa');
+  info(zdanie || '');
+  if (bylo && wyslij && M.pole && M.pole.isConnected) zapytaj(M.id, M.pole.value);
+}
+
+// ---------- Wysłanie notatek na końcu ----------
+async function wyslij(b) {
+  const tekst = notatki();
+  if (zKiro) {
+    stan.watek.koniec = stan.watek.koniec || [];
+    return zapytaj('koniec', 'Koniec lekcji. Notatki:\n' + tekst + '\n\nCo z tego wynika i co robimy jutro?');
+  }
+  if (navigator.share) { try { await navigator.share({ text: tekst }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const t = b.querySelector('.t'), stary = t.textContent;
+  try { await navigator.clipboard.writeText(tekst); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e) { t.textContent = 'Nie wyszło'; }
+  setTimeout(() => { t.textContent = stary; }, 2500);
+}
+
+ekran.addEventListener('click', e => {
+  const b = e.target.closest('[data-akcja]'); if (!b) return;
+  const a = b.dataset.akcja;
+  if (a === 'dalej') idz(1);
+  else if (a === 'cofnij') idz(-1);
+  else if (a === 'wyslij') wyslij(b);
+  else if (a === 'rozwin') {
+    const k = krokTeraz(); const otw = !rozwiniete.has(k.id);
+    if (otw) rozwiniete.add(k.id); else rozwiniete.delete(k.id);
+    b.setAttribute('aria-expanded', String(otw));
+    const c = document.getElementById(b.getAttribute('aria-controls')); if (c) c.hidden = !otw;
+  }
+  else if (a === 'stare') {
+    const id = b.closest('[data-watek]').dataset.watek; const otw = !stareWidac.has(id);
+    if (otw) stareWidac.add(id); else stareWidac.delete(id);
+    b.setAttribute('aria-expanded', String(otw));
+    const c = b.nextElementSibling; if (c) c.hidden = !otw;
+  }
+  else if (a === 'watek') {
+    const id = b.closest('[data-watek]').dataset.watek, sch = stan.schowane = stan.schowane || [];
+    const otw = sch.includes(id);
+    if (otw) sch.splice(sch.indexOf(id), 1); else sch.push(id);
+    zapisz();
+    b.setAttribute('aria-expanded', String(otw));
+    const c = b.nextElementSibling; if (c) c.hidden = !otw;
+  }
+  else if (a === 'mik') { if (M.slucha) mowaStop(''); else mowaStart(); }
+  else if (a === 'zapytaj') { if (M.slucha) mowaStop(''); const p = ekran.querySelector('.pudlo textarea'); if (p) zapytaj(p.dataset.pole, p.value); }
+});
+ekran.addEventListener('input', e => {
+  const t = e.target; if (!t.matches || !t.matches('textarea[data-pole]')) return;
+  const id = t.dataset.pole, stary = stan.notatki[id] || '';
+  stan.notatki[id] = t.value; zapisz(); dopasuj(t);
+  if (stary.length - t.value.length >= 40 && window.JezykWygladu && JezykWygladu.cofnij) {
+    JezykWygladu.cofnij(() => {
+      stan.notatki[id] = stary; zapisz();
+      const p = ekran.querySelector('textarea[data-pole="' + id + '"]'); if (p) { p.value = stary; dopasuj(p); }
+    }, 'Przywróć tekst');
+  }
+});
+ekran.addEventListener('keydown', e => {
+  const t = e.target;
+  if (zKiro && t.matches && t.matches('.pudlo textarea') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (M.slucha) mowaStop(''); zapytaj(t.dataset.pole, t.value); }
+});
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('textarea'))) return;
+  if (e.key === 'ArrowRight') idz(1); else if (e.key === 'ArrowLeft') idz(-1);
+});
+addEventListener('resize', () => { const t = ekran.querySelector('textarea'); if (t) dopasuj(t); });
+
+// ---------- Wysokość pola: uchwyt w prawym górnym rogu, jak w polu czatu Kiro (Jacek, 29.11.2026) ----------
+// Górna krawędź idzie za palcem albo myszą: pole rośnie, a strona przewija się o tyle samo. Dwuklik oddaje wysokość samą.
+const WYS_MIN = 72;
+function ustawWysokosc(t, h, przewin) {
+  const przed = t.getBoundingClientRect().height;
+  stan.wysPola = Math.max(WYS_MIN, Math.min(Math.round(innerHeight * 0.7), Math.round(h)));
+  dopasuj(t);
+  const po = t.getBoundingClientRect().height;
+  if (przewin && po !== przed) scrollBy(0, po - przed);
+}
+ekran.addEventListener('pointerdown', e => {
+  const u = e.target.closest('.uchwyt-pola'); if (!u || e.button > 0) return;
+  const t = u.closest('.pudlo') && u.closest('.pudlo').querySelector('textarea'); if (!t) return;
+  e.preventDefault();
+  try { u.setPointerCapture(e.pointerId); } catch (x) { }
+  u.classList.add('ciagnie');
+  const y0 = e.clientY, h0 = t.getBoundingClientRect().height;
+  const ruch = ev => ustawWysokosc(t, h0 + (y0 - ev.clientY), true);
+  const stop = () => { u.classList.remove('ciagnie'); u.removeEventListener('pointermove', ruch); u.removeEventListener('pointerup', stop); u.removeEventListener('pointercancel', stop); zapisz(); };
+  u.addEventListener('pointermove', ruch); u.addEventListener('pointerup', stop); u.addEventListener('pointercancel', stop);
+});
+ekran.addEventListener('dblclick', e => {
+  const u = e.target.closest('.uchwyt-pola'); if (!u) return;
+  const t = u.closest('.pudlo').querySelector('textarea'); stan.wysPola = 0; zapisz(); if (t) dopasuj(t);
+});
+ekran.addEventListener('keydown', e => {
+  const u = e.target.closest && e.target.closest('.uchwyt-pola'); if (!u) return;
+  const t = u.closest('.pudlo').querySelector('textarea'); if (!t) return;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); ustawWysokosc(t, t.getBoundingClientRect().height + (e.key === 'ArrowUp' ? 24 : -24), false); zapisz(); }
+  else if (e.key === 'Home') { e.preventDefault(); stan.wysPola = 0; zapisz(); dopasuj(t); }
+});
+
+// ---------- Kolejność ćwiczeń na starcie: przytrzymaj i przeciągnij, Alt i strzałka, Ctrl+Z cofa ----------
+const P = { el: null, ruszyl: false, czekaj: null, palec: false, przed: null };
+const kontenerLinkow = () => ekran.querySelector('.linki');
+const kolejnoscTeraz = () => [...ekran.querySelectorAll('.linki > [data-id]')].map(e => e.dataset.id);
+const historiaK = [], ponowK = [];
+const zapiszKolejnosc = lista => { try { localStorage.setItem(KOLEJNOSC, JSON.stringify(lista)); } catch (e) { } };
+function przestawione(przed, ruchCzlowieka) {
+  const po = kolejnoscTeraz(); if (przed.join() === po.join()) return;
+  zapiszKolejnosc(po);
+  if (ruchCzlowieka) { historiaK.push(przed); ponowK.length = 0; if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => cofnijKolejnosc(), 'Cofnij'); }
+}
+function ulozKolejnosc(lista) { zapiszKolejnosc(lista); if (stan.krok === 0) rysuj(); }
+function cofnijKolejnosc() { const p = historiaK.pop(); if (!p) return false; ponowK.push(kolejnoscTeraz()); ulozKolejnosc(p); return true; }
+function ponowKolejnosc() { const p = ponowK.pop(); if (!p) return false; historiaK.push(kolejnoscTeraz()); ulozKolejnosc(p); return true; }
+// Reszta rozsuwa się płynnie: przed zmianą zapamiętane miejsca, po zmianie ruch od starego do nowego (200 ms).
+function plynnie(k, zmiana, pomin) {
+  const el = [...k.children], przed = new Map(el.map(e => [e, e.offsetTop]));
+  zmiana();
+  for (const e of el) { if (e === pomin) continue; const dy = przed.get(e) - e.offsetTop; if (dy) e.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' }); }
+}
+function zacznijCiagnac() {
+  P.ruszyl = true; P.o0 = P.el.offsetTop;
+  P.el.classList.add('przeciagany'); kontenerLinkow().classList.add('przestawianie');
+}
+function ciagnij(y) {
+  const k = kontenerLinkow(); if (!k) return;
+  const gora = k.getBoundingClientRect().top - k.offsetTop;
+  const inne = [...k.children].filter(e => e !== P.el);
+  const i = inne.filter(e => gora + e.offsetTop + e.offsetHeight / 2 < y).length;
+  const cel = inne[i] || null;
+  if (P.el.nextElementSibling !== cel || (cel === null && k.lastElementChild !== P.el)) plynnie(k, () => k.insertBefore(P.el, cel), P.el);
+  P.el.style.transform = 'translateY(' + (y - P.y0 - (P.el.offsetTop - P.o0)) + 'px)';
+}
+function puscCiagniety() {
+  clearTimeout(P.czekaj); P.czekaj = null;
+  const el = P.el; P.el = null;
+  if (!el || !P.ruszyl) { P.ruszyl = false; return; }
+  P.ruszyl = false;
+  const zostalo = el.style.transform; el.style.transform = '';
+  el.classList.remove('przeciagany'); const k = kontenerLinkow(); if (k) k.classList.remove('przestawianie');
+  if (zostalo) el.animate([{ transform: zostalo }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
+  przestawione(P.przed, true);
+  const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+  addEventListener('click', stop, { capture: true, once: true });
+  setTimeout(() => removeEventListener('click', stop, { capture: true }), 60);
+}
+ekran.addEventListener('pointerdown', e => {
+  const el = e.target.closest('.linki > [data-id]'); if (!el || e.button > 0) return;
+  Object.assign(P, { el, x0: e.clientX, y0: e.clientY, ruszyl: false, palec: e.pointerType !== 'mouse', przed: kolejnoscTeraz() });
+  clearTimeout(P.czekaj);
+  P.czekaj = setTimeout(() => { if (P.el && !P.ruszyl) zacznijCiagnac(); }, 500);
+});
+ekran.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.linki')) e.preventDefault(); });
+addEventListener('pointermove', e => {
+  if (!P.el) return;
+  if (!P.ruszyl) {
+    const odl = Math.hypot(e.clientX - P.x0, e.clientY - P.y0);
+    if (P.palec) { if (odl > 10) { clearTimeout(P.czekaj); P.el = null; } return; }
+    if (odl < 8) return;
+    clearTimeout(P.czekaj); zacznijCiagnac();
+  }
+  ciagnij(e.clientY);
+});
+addEventListener('touchmove', e => { if (P.el && P.ruszyl) { e.preventDefault(); const t = e.touches[0]; if (t) ciagnij(t.clientY); } }, { passive: false });
+addEventListener('pointerup', puscCiagniety);
+addEventListener('pointercancel', puscCiagniety);
+ekran.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.linki')) e.preventDefault(); });
+ekran.addEventListener('keydown', e => {
+  if (!e.altKey || !(e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;
+  const el = e.target.closest && e.target.closest('.linki > [data-id]'); if (!el) return;
+  e.preventDefault();
+  const k = kontenerLinkow(), lista = [...k.children], i = lista.indexOf(el), j = i + (e.key === 'ArrowUp' ? -1 : 1);
+  if (j < 0 || j >= lista.length) return;
+  const przed = kolejnoscTeraz();
+  plynnie(k, () => k.insertBefore(el, j < i ? lista[j] : lista[j].nextSibling));
+  el.focus(); przestawione(przed, true);
+});
+document.addEventListener('keydown', e => {
+  if (stan.krok !== 0 || !(e.ctrlKey || e.metaKey) || e.altKey || (e.target.closest && e.target.closest('textarea, input'))) return;
+  const kl = e.key.toLowerCase();
+  if (kl === 'z' && !e.shiftKey) { if (cofnijKolejnosc()) e.preventDefault(); }
+  else if (kl === 'y' || (kl === 'z' && e.shiftKey)) { if (ponowKolejnosc()) e.preventDefault(); }
+});
+rysuj();
+// W aplikacji na laptopie serwer odpowiada na /api/stan: wtedy pole rozmawia z Kiro, a czekające odpowiedzi śledzimy dalej.
+(async () => {
+  try {
+    const r = await fetch('/api/stan', { cache: 'no-store' });
+    const j = r.ok ? await r.json() : null;
+    if (j && j.ok) {
+      zKiro = true;
+      rysuj();
+      for (const [id, lista] of Object.entries(stan.watek)) for (const x of lista) if (x.stan === 'czeka') sledz(id, x);
+    }
+  } catch (e) { /* strona w sieci: bez Kiro */ }
+})();
+</script>
+</body>
+</html>

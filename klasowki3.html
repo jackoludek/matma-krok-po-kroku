@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Klasówki z działu III</title>
+<link rel="icon" type="image/png" sizes="32x32" href="ikona-32.png">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<link rel="stylesheet" href="jezyk.css">
+<script src="dzial3-klasowki.js"></script>
+<script src="jezyk.js" defer></script>
+<style>
+/* Klocki: Wzornik 0.1.0 (stan 2026-10-28). Klasówki z działu III: Maja pisze w zeszycie, rodzic sprawdza i widzi punkty. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--wz-tlo); color: var(--wz-tekst); font-family: var(--wz-kroj-ui); font-size: 17px; line-height: 24px; }
+[hidden] { display: none !important; }
+main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr auto; padding-bottom: 0; }
+.tresc { display: grid; gap: 40px; align-content: start; padding: 8px 0 40px; }
+.tresc > * { margin: 0; }
+.sekcja { display: grid; gap: 8px; }
+.sekcja > * { margin: 0; }
+.etykieta { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--wz-tekst-drugi); }
+.gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
+.wz-karta > * { margin: 0; }
+.wz-karta > * + * { margin-top: 12px; }
+.wz-karta ol, .wz-karta ul { padding-left: 24px; }
+.wz-karta li + li { margin-top: 8px; }
+.duze { font-size: 22px; line-height: 30px; padding: 24px 20px; }
+main.wz-siatka > .dol {
+  grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 5;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--k-odstep);
+  margin: 0 calc(-1 * var(--k-m));
+  padding: 12px var(--k-m) max(12px, env(safe-area-inset-bottom, 0px));
+  background: color-mix(in srgb, var(--wz-tlo) 86%, transparent);
+  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+}
+.dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 1 / -1; }
+@media (min-width: 600px) { main.wz-siatka > * { grid-column: 3 / 11; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 3 / 11; } }
+@media (min-width: 1000px) { main.wz-siatka > * { grid-column: 4 / 10; } main.wz-siatka > .dol { grid-column: 1 / -1; } .dol > .wz-przycisk, .dol > .wz-rzad { grid-column: 4 / 10; } }
+.wybor { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--k-odstep); }
+.zadanie { font-size: 19px; line-height: 28px; }
+.zadanie u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.dla-ciebie { display: grid; gap: 8px; background: var(--wz-tlo-drugie); }
+a.wz-przycisk { text-decoration: none; }
+.wz-wiersz.cichy { --p-wys: 48px; }
+.zad { display: grid; gap: 12px; }
+.nr { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; font-size: 24px; line-height: 30px; font-weight: 700; }
+.pkt { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--wz-blad); }
+.na-koniec { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--wz-tekst-drugi); }
+.ma { margin-left: auto; font-size: 15px; line-height: 20px; font-weight: 600; }
+.tresc-z { font-size: 19px; line-height: 28px; }
+.pod { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font-size: 19px; line-height: 28px; }
+.pod li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 4px; }
+.lit { font-weight: 600; }
+.klucz { font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.drugi { color: var(--wz-tekst-drugi); }
+.tryby { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--k-odstep); }
+.lista-k { display: grid; gap: 8px; }
+.jednostki { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.jedn { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; padding-top: 12px; border-top: 1px solid var(--wz-obwodka); }
+.jedn .opis { display: grid; gap: 2px; min-width: 0; }
+.jedn .opis .drugi { font-size: 15px; line-height: 20px; }
+.oceny { display: flex; gap: 8px; }
+.oceny .wz-przycisk { --p-wys: 40px; min-width: 64px; }
+@media (pointer: coarse) { .oceny .wz-przycisk { --p-wys: 48px; } }
+@media (max-width: 520px) { .jedn { grid-template-columns: 28px minmax(0, 1fr); } .oceny { grid-column: 2; } }
+.dol > .wynik { grid-column: 1 / -1; margin: 0 0 8px; text-align: center; font-weight: 600; }
+@media (min-width: 600px) { .dol > .wynik { grid-column: 3 / 11; } }
+@media (min-width: 1000px) { .dol > .wynik { grid-column: 4 / 10; } }
+.panele { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: flex-end; gap: 16px 24px; }
+.panel { display: grid; gap: 8px; justify-items: center; max-width: 100%; }
+.panel .linie { display: grid; gap: 8px; justify-self: stretch; font-size: 17px; }
+.panel.szeroki { justify-self: stretch; width: 100%; } .panel.szeroki .linie { display: flex; flex-wrap: wrap; justify-content: space-around; gap: 8px 24px; }
+.rys { max-width: 100%; height: auto; color: var(--wz-tekst); }
+.luki { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 16px; font-size: 17px; }
+.luka { display: inline-block; width: 48px; height: 20px; vertical-align: -4px; margin: 0 4px; border-bottom: 1px dotted currentColor; }
+.uwaga-druk { font-size: 15px; line-height: 20px; color: var(--wz-tekst-drugi); }
+</style>
+</head>
+<body>
+<main class="wz-siatka" id="ekran"></main>
+<script>
+'use strict';
+// Klasówki z działu III (Jacek, 4.12.2026: „taka klasówka jak w ostatniej aplikacji”): treść, rysunki i klucze z dzial3-klasowki.js.
+// Maja pisze w zeszycie, rodzic stuka punkty, strona liczy wynik i ocenę (od 2−, niżej same punkty).
+const D3 = window.Dzial3, KLUCZ = 'matma-klasowki-3', MAX = D3.MAX, NA_KONIEC = D3.NA_KONIEC, TEMATY = D3.TEMATY, TEMAT_ZAD = D3.TEMAT_ZAD;
+const zadania = D3.zadania, ocena = D3.ocena;
+const KOLEJ = ['C', 'D', 'E', 'F', 'B'];
+const OPIS = { B: 'prawdziwa, próba generalna', C: 'próbna', D: 'próbna', E: 'próbna', F: 'próbna' };
+const RADA_ZAD = { 3: 'Kąty przyległe z treścią: na koniec. „8 razy większy”: 1 + 8 = 9 kawałków, 180 : 9. „O 48° mniejszy”: 180 − 48, potem połowa.', 5: 'Rzeka na mapie: na sam koniec. Km na cm: dopisz 5 zer, potem skreśl po tyle samo zer i podziel.' };
+const pkt = (u, v) => Math.min(u.max, Number(v) || 0);
+function wynik(n) {
+  const oc = s.oc[n] || {}; let p = 0, spr = 0, wsz = 0; const naZad = [];
+  for (const z of zadania(n)) { let pz = 0; for (const u of z.jedn) { wsz++; if (oc[u.id] === undefined) continue; spr++; pz += pkt(u, oc[u.id]); } naZad.push(pz); p += pz; }
+  return { p, spr, wsz, naZad };
+}
+let s; try { s = JSON.parse(localStorage.getItem(KLUCZ) || 'null') || {}; } catch (e) { s = {}; }
+const napraw = () => { s.oc = s.oc || {}; s.temat = s.temat || {}; s.tryb = s.tryb || {}; if (s.wybor && !D3.K[s.wybor]) s.wybor = null; };
+napraw();
+const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(s)); } catch (e) { } };
+const ekranEl = document.getElementById('ekran');
+const przycisk = (a, t, p) => '<button class="wz-przycisk' + (p ? ' wz-pelny' : '') + '" type="button" data-a="' + a + '"><span class="t">' + t + '</span></button>';
+const wroc = '<a class="wz-przycisk" href="index.html"><span class="t">Wróć</span></a>';
+const sekcja = (n, t) => '<section class="sekcja"><h2 class="etykieta">' + n + '</h2>' + t + '</section>';
+const kl = t => String(t).replace(/\[\[(.+?)\]\]/g, '<span class="klucz">$1</span>').replace(/_{3,}/g, '<span class="luka"></span>');
+// Na ekranie rysunki o 30% większe niż na wydruku, bo napisy w mm są tu drobne.
+const wieksze = svg => svg.replace(/width="([\d.]+)mm" height="([\d.]+)mm"/, (m, w, h) => 'width="' + (w * 4.9).toFixed(0) + '" height="' + (h * 4.9).toFixed(0) + '"');
+const litera = (z, u) => /^[a-f]$/.test(u.lit) ? u.lit + ')' : u.lit;
+const INTRO = {
+  pisze: '<p>W zeszycie pisz numer i odpowiedź, na przykład „6a) 40 mm”. Kolejność: 6, 8, 9, 7, 1, 2, 4, a na koniec 3 i 5. Nic nie zostawiaj puste.</p><p class="uwaga-druk">Kąty z zadania 2 mierz kątomierzem na wydrukowanej kartce, bo na ekranie kątomierz się nie przyłoży.</p>',
+  co: '<p>Nic nie liczysz. Przy każdym zadaniu stuknij, co trzeba w nim zrobić.</p>',
+  spr: '<p>Dla taty albo mamy: porównaj zeszyt z odpowiedzią i stuknij, ile Maja ma. Punkty liczą się same.</p><p class="drugi">Ocena jest szacunkowa: trójka od około 50% (17 p.), czwórka od około 70% (23 p.). Poniżej 30% oceny nie ma.</p>',
+};
+function status(n) {
+  const w = wynik(n), tm = s.temat[n] || {}, co = Object.keys(tm).length;
+  if (w.spr) { const o = ocena(w.p); return w.p + ' z ' + MAX + ' pkt.' + (o ? ' · ocena ' + o : ''); }
+  if (co) return 'Co robić: ' + Object.entries(tm).filter(([z, v]) => v === TEMAT_ZAD[z - 1]).length + ' z 9';
+  return OPIS[n] + ' · około 40 min';
+}
+function zadanieHtml(n, z, tryb) {
+  const oc = s.oc[n] || {}, ma = tryb === 'spr' && z.jedn.some(u => oc[u.id] !== undefined);
+  let h = '<section class="wz-karta zad"><h2 class="nr"><span>' + z.nr + '.</span><span class="pkt">[za ' + z.pkt + ' pkt.]</span>' +
+    (NA_KONIEC.includes(z.nr) ? '<span class="na-koniec">na koniec</span>' : '') + (ma ? '<span class="ma">ma ' + wynik(n).naZad[z.nr - 1] + ' z ' + z.pkt + '</span>' : '') + '</h2>' +
+    '<p class="tresc-z">' + kl(z.tekst) + '</p>';
+  if (tryb !== 'spr') {
+    if (z.pod) h += '<ol class="pod">' + z.pod.map((p, i) => '<li><span class="lit">' + 'abcd'[i] + ')</span><span>' + kl(p) + '</span></li>').join('') + '</ol>';
+    if (z.panele) h += '<div class="panele">' + z.panele.map(p => '<div class="panel' + (p.rzad ? ' szeroki' : '') + '">' + wieksze(p.svg) + '<div class="linie">' + p.linie.map(x => '<span>' + kl(x) + '</span>').join('') + '</div></div>').join('') + '</div>';
+    if (z.luki) h += '<div class="luki">' + z.luki.map((x, i) => '<span>' + 'abcdef'[i] + ') ' + kl(x) + '</span>').join('') + '</div>';
+  }
+  if (tryb === 'co') {
+    const o = (s.temat[n] || {})[z.nr], t = TEMAT_ZAD[z.nr - 1];
+    h += '<div class="wybor">' + Object.entries(TEMATY).map(([k, v]) => {
+      const on = o !== undefined && (k === t || k === o);
+      return '<button class="wz-przycisk" type="button" data-a="temat" data-z="' + z.nr + '" data-v="' + k + '" aria-pressed="' + on + '"' + (on ? ' style="--p-barwa:' + (k === t ? 'var(--wz-stan-pracuje)' : 'var(--wz-blad)') + '"' : '') + '><span class="t">' + v.nazwa + '</span></button>';
+    }).join('') + '</div>';
+    if (o !== undefined) {
+      const ok = o === t, glowa = t === 'nie' ? (ok ? 'Tak, to zostawiasz na koniec.' : 'To zostawiasz na koniec.') : (ok ? 'Tak, to ' : 'To ') + TEMATY[t].nazwa + '.';
+      h += '<div class="wz-karta dla-ciebie" role="status"><p><b>' + glowa + '</b></p><p>' + (RADA_ZAD[z.nr] || TEMATY[t].rada) + '</p></div>';
+    }
+  }
+  if (tryb === 'spr') {
+    if (z.zasada) h += '<p class="drugi">' + z.zasada + '</p>';
+    h += '<ul class="jednostki">' + z.jedn.map(u => {
+      const v = oc[u.id];
+      const opcje = u.max === 1 ? [['1', 'Dobrze'], ['0', 'Źle']] : Array.from({ length: u.max + 1 }, (_, i) => [String(i), i + ' p.']);
+      const btn = opcje.map(([val, nap]) => {
+        const on = v === val, p = pkt(u, val);
+        return '<button class="wz-przycisk" type="button" data-a="oc" data-u="' + u.id + '" data-v="' + val + '" aria-pressed="' + on + '"' +
+          (on ? ' style="--p-barwa:' + (p === 0 ? 'var(--wz-blad)' : p === u.max ? 'var(--wz-stan-pracuje)' : 'var(--wz-akcent)') + '"' : '') + '><span class="t">' + (on ? (p ? '✓ ' : '✗ ') : '') + nap + '</span></button>';
+      }).join('');
+      return '<li class="jedn"><span class="lit">' + litera(z, u) + '</span><div class="opis"><b>' + u.klucz + '</b>' + (u.uwaga ? '<span class="drugi">' + u.uwaga + '</span>' : '') + '</div><div class="oceny">' + btn + '</div></li>';
+    }).join('') + '</ul>';
+  }
+  return h + '</section>';
+}
+function rysuj(zostan) {
+  const y = scrollY, n = s.wybor;
+  let t = '', dol = '';
+  if (!n) {
+    t = sekcja('Klasówki z działu III', '<div class="wz-karta"><p>Pięć klasówek, w każdej 9 zadań za 33 punkty, jak na prawdziwej. Próbne C, D, E i F mają inne liczby. Grupa B to prawdziwa klasówka od koleżanki: zostaw ją na poniedziałek jako próbę generalną.</p><p class="drugi">Wydruki leżą na Pulpicie w folderze „Matma i georgafia\\Dział III na trójkę”.</p></div>') +
+      sekcja('Wybierz', '<div class="lista-k">' + KOLEJ.map(k => '<button class="wz-przycisk wz-wiersz" type="button" data-a="otworz" data-k="' + k + '"><span class="t">Klasówka ' + k + '</span><span class="drugi">' + status(k) + '</span></button>').join('') + '</div>');
+    dol = wroc;
+  } else {
+    const tryb = s.tryb[n] || 'pisze';
+    t = '<div class="gdzie"><span>Klasówka ' + n + ' · ' + OPIS[n] + ' · 9 zadań · ' + MAX + ' pkt.</span></div>' +
+      '<div class="tryby">' + [['pisze', 'Maja pisze'], ['co', 'Co robić'], ['spr', 'Sprawdź']].map(([k, v]) => '<button class="wz-przycisk" type="button" data-a="tryb" data-t="' + k + '" aria-pressed="' + (k === tryb) + '"><span class="t">' + v + '</span></button>').join('') + '</div>' +
+      '<div class="wz-karta">' + INTRO[tryb] + '</div>' + zadania(n).map(z => zadanieHtml(n, z, tryb)).join('');
+    if (tryb === 'spr') {
+      t += '<button class="wz-przycisk wz-wiersz cichy" type="button" data-a="od-nowa"><span class="t">Wyczyść sprawdzanie tej klasówki</span></button>';
+      const w = wynik(n), o = ocena(w.p);
+      dol = '<p class="wynik" role="status">' + w.p + ' z ' + MAX + ' pkt. · ' + Math.round(w.p / MAX * 100) + '%' + (o ? ' · ocena ' + o : '') + '<span class="drugi"> · sprawdzone ' + w.spr + ' z ' + w.wsz + '</span></p>' +
+        '<div class="wz-rzad">' + przycisk('lista', 'Wszystkie klasówki') + przycisk('wyslij', 'Wyślij do Kiro', true) + '</div>';
+    } else dol = przycisk('lista', 'Wszystkie klasówki');
+  }
+  ekranEl.innerHTML = '<div class="tresc">' + t + '</div><div class="dol">' + dol + '</div>';
+  scrollTo(0, zostan ? y : 0);
+}
+function podsumowanie() {
+  const n = s.wybor, w = wynik(n), o = ocena(w.p), oc = s.oc[n] || {}, zs = zadania(n);
+  const zle = []; for (const z of zs) z.jedn.forEach(u => { if (oc[u.id] !== undefined && pkt(u, oc[u.id]) < u.max) zle.push(z.nr + ' ' + u.lit + ' (dobrze: ' + u.klucz + ')'); });
+  return 'Klasówka z działu III, grupa ' + n + ' (' + OPIS[n] + '): ' + w.p + ' z ' + MAX + ' pkt. (' + Math.round(w.p / MAX * 100) + '%)' + (o ? ', ocena około ' + o : '') + ', sprawdzone ' + w.spr + ' z ' + w.wsz + '. Zadania: ' + zs.map((z, i) => z.nr + ': ' + w.naZad[i] + '/' + z.pkt).join(', ') + '.' + (zle.length ? ' Źle albo częściowo: ' + zle.join('; ') + '.' : '');
+}
+async function wyslij(b) {
+  const t = b.querySelector('.t'), w = podsumowanie();
+  try {
+    const st = await fetch('/api/stan', { cache: 'no-store' }); const j = st.ok ? await st.json() : null;
+    if (!(j && j.ok)) throw 0;
+    const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc: 'Z aplikacji lekcji (Kasia z Mają, krok „Klasówki z działu III”): ' + w + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica: co poprawić.)' }) });
+    if (!r.ok) throw 0;
+    t.textContent = 'Wysłane do Kiro';
+  } catch (e) {
+    if (navigator.share) { try { await navigator.share({ text: w }); return; } catch (e2) { if (e2.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(w); t.textContent = 'Skopiowane, wklej Jackowi'; } catch (e3) { t.textContent = 'Nie wyszło'; }
+  }
+}
+const hist = [], pon = [];
+function zmiana(fn) { hist.push(JSON.stringify(s)); if (hist.length > 100) hist.shift(); pon.length = 0; fn(); zapisz(); rysuj(true); }
+function wroc0(z, do0) { do0.push(JSON.stringify(s)); s = JSON.parse(z.pop()); napraw(); zapisz(); rysuj(true); }
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey && hist.length) { e.preventDefault(); wroc0(hist, pon); }
+  else if ((k === 'y' || (k === 'z' && e.shiftKey)) && pon.length) { e.preventDefault(); wroc0(pon, hist); }
+});
+ekranEl.addEventListener('click', e => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, n = s.wybor;
+  if (a === 'wyslij') return wyslij(b);
+  if (a === 'otworz') { s.wybor = b.dataset.k; zapisz(); return rysuj(false); }
+  if (a === 'lista') { s.wybor = null; zapisz(); return rysuj(false); }
+  if (a === 'tryb') { s.tryb[n] = b.dataset.t; zapisz(); return rysuj(false); }
+  if (a === 'oc') return zmiana(() => { const oc = s.oc[n] = s.oc[n] || {}, u = b.dataset.u, v = b.dataset.v; if (oc[u] === v) delete oc[u]; else oc[u] = v; });
+  if (a === 'temat') return zmiana(() => { const tm = s.temat[n] = s.temat[n] || {}, z = b.dataset.z, v = b.dataset.v; if (tm[z] === v) delete tm[z]; else tm[z] = v; });
+  if (a === 'od-nowa') {
+    const stary = JSON.stringify(s);
+    zmiana(() => { delete s.oc[n]; });
+    if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => { s = JSON.parse(stary); napraw(); zapisz(); rysuj(true); }, 'Cofnij');
+  }
+});
+rysuj(true);
+</script>
+</body>
+</html>
