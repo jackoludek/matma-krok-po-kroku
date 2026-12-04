@@ -158,7 +158,7 @@ function rysuj(zostan) {
   const y = scrollY, n = s.wybor;
   let t = '', dol = '';
   if (!n) {
-    t = sekcja('Klasówki z działu III', '<div class="wz-karta"><p>Pięć klasówek, w każdej 9 zadań za 33 punkty, jak na prawdziwej. Próbne C, D, E i F mają inne liczby. Grupa B to prawdziwa klasówka od koleżanki: zostaw ją na poniedziałek jako próbę generalną.</p><p class="drugi">Wydruki leżą na Pulpicie w folderze „Matma i georgafia\\Dział III na trójkę”.</p></div>') +
+    t = sekcja('Klasówki z działu III', '<div class="wz-karta"><p>Pięć klasówek, w każdej 9 zadań za 33 punkty, jak na prawdziwej. Próbne C, D, E i F mają inne liczby. Grupa B to prawdziwa klasówka od koleżanki: zostaw ją na poniedziałek jako próbę generalną.</p><p class="drugi">Wydruki leżą na Pulpicie w folderze „Matma i georgafia”, „Dział III”, „Na trójkę”.</p></div>') +
       sekcja('Wybierz', '<div class="lista-k">' + KOLEJ.map(k => '<button class="wz-przycisk wz-wiersz" type="button" data-a="otworz" data-k="' + k + '"><span class="t">Klasówka ' + k + '</span><span class="drugi">' + status(k) + '</span></button>').join('') + '</div>');
     dol = wroc;
   } else {
