@@ -76,6 +76,12 @@ a.wz-przycisk { text-decoration: none; }
 .luki { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px 16px; font-size: 17px; }
 .luka { display: inline-block; width: 48px; height: 20px; vertical-align: -4px; margin: 0 4px; border-bottom: 1px dotted currentColor; }
 .uwaga-druk { font-size: 15px; line-height: 20px; color: var(--wz-tekst-drugi); }
+.kat { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; font-size: 15px; line-height: 20px; }
+.kat-n { font-weight: 600; }
+.kat-c { color: var(--wz-tekst-drugi); }
+.kat-c.tak { color: var(--wz-stan-pracuje); font-weight: 600; }
+@media (prefers-color-scheme: light) { .kat-c.tak { color: #248a3d; } }
+.od-kiro { margin: 0; padding: 12px 16px; border: 1px solid var(--wz-obwodka); border-radius: 12px; background: var(--wz-tlo-drugie); font-size: 15px; line-height: 20px; }
 </style>
 </head>
 <body>
@@ -88,6 +94,9 @@ const D3 = window.Dzial3, KLUCZ = 'matma-klasowki-3', MAX = D3.MAX, NA_KONIEC = 
 const zadania = D3.zadania, ocena = D3.ocena;
 const KOLEJ = ['C', 'D', 'E', 'F', 'B'];
 const OPIS = { B: 'prawdziwa, próba generalna', C: 'próbna', D: 'próbna', E: 'próbna', F: 'próbna' };
+// Co to za zadanie i czy je ćwiczyliśmy (Jacek, 4.12.2026: „środkowa sekcja, gdzie wskazywała, co jest co: kategoria i czy się tego uczyliśmy”).
+const KATEGORIA = { 1: ['Kąty przy trzech prostych', 1], 2: ['Kątomierz', 1], 3: ['Kąty przyległe z treścią', 2], 4: ['Plan i mapa', 1], 5: ['Rzeka na mapie', 0], 6: ['Jednostki', 1], 7: ['Kąty przyległe i wierzchołkowe', 1], 8: ['Odległość od prostej', 1], 9: ['Odcinek w skali', 1] };
+const kategoria = nr => { const [n, c] = KATEGORIA[nr]; return '<p class="kat"><span class="kat-n">' + n + '</span><span class="kat-c' + (c === 1 ? ' tak' : '') + '">' + (c === 1 ? '✓ ćwiczyliśmy' : c === 2 ? 'na czwórkę' : 'na sam koniec') + '</span></p>'; };
 const RADA_ZAD = { 3: 'Kąty przyległe z treścią: na koniec. „8 razy większy”: 1 + 8 = 9 kawałków, 180 : 9. „O 48° mniejszy”: 180 − 48, potem połowa.', 5: 'Rzeka na mapie: na sam koniec. Km na cm: dopisz 5 zer, potem skreśl po tyle samo zer i podziel.' };
 const pkt = (u, v) => Math.min(u.max, Number(v) || 0);
 function wynik(n) {
@@ -96,7 +105,7 @@ function wynik(n) {
   return { p, spr, wsz, naZad };
 }
 let s; try { s = JSON.parse(localStorage.getItem(KLUCZ) || 'null') || {}; } catch (e) { s = {}; }
-const napraw = () => { s.oc = s.oc || {}; s.temat = s.temat || {}; s.tryb = s.tryb || {}; if (s.wybor && !D3.K[s.wybor]) s.wybor = null; };
+const napraw = () => { s.oc = s.oc || {}; s.temat = s.temat || {}; s.tryb = s.tryb || {}; s.kiro = s.kiro || {}; if (s.wybor && !D3.K[s.wybor]) s.wybor = null; };
 napraw();
 const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(s)); } catch (e) { } };
 const ekranEl = document.getElementById('ekran');
@@ -110,7 +119,7 @@ const litera = (z, u) => /^[a-f]$/.test(u.lit) ? u.lit + ')' : u.lit;
 const INTRO = {
   pisze: '<p>W zeszycie pisz numer i odpowiedź, na przykład „6a) 40 mm”. Kolejność: 6, 8, 9, 7, 1, 2, 4, a na koniec 3 i 5. Nic nie zostawiaj puste.</p><p class="uwaga-druk">Kąty z zadania 2 mierz kątomierzem na wydrukowanej kartce, bo na ekranie kątomierz się nie przyłoży.</p>',
   co: '<p>Nic nie liczysz. Przy każdym zadaniu stuknij, co trzeba w nim zrobić.</p>',
-  spr: '<p>Dla taty albo mamy: porównaj zeszyt z odpowiedzią i stuknij, ile Maja ma. Punkty liczą się same.</p><p class="drugi">Ocena jest szacunkowa: trójka od około 50% (17 p.), czwórka od około 70% (23 p.). Poniżej 30% oceny nie ma.</p>',
+  spr: '<p>Dla taty albo mamy: porównaj kartkę z odpowiedzią i stuknij, ile Maja ma. Punkty i ocena liczą się na bieżąco. Możesz też zrobić zdjęcie kartki i napisać do Kiro: Kiro wpisze punkty sam.</p><p class="drugi">Ocena jest szacunkowa: trójka od około 50% (17 p.), czwórka od około 70% (23 p.). Poniżej 30% oceny nie ma.</p>',
 };
 function status(n) {
   const w = wynik(n), tm = s.temat[n] || {}, co = Object.keys(tm).length;
@@ -122,7 +131,7 @@ function zadanieHtml(n, z, tryb) {
   const oc = s.oc[n] || {}, ma = tryb === 'spr' && z.jedn.some(u => oc[u.id] !== undefined);
   let h = '<section class="wz-karta zad"><h2 class="nr"><span>' + z.nr + '.</span><span class="pkt">[za ' + z.pkt + ' pkt.]</span>' +
     (NA_KONIEC.includes(z.nr) ? '<span class="na-koniec">na koniec</span>' : '') + (ma ? '<span class="ma">ma ' + wynik(n).naZad[z.nr - 1] + ' z ' + z.pkt + '</span>' : '') + '</h2>' +
-    '<p class="tresc-z">' + kl(z.tekst) + '</p>';
+    (tryb !== 'co' ? kategoria(z.nr) : '') + '<p class="tresc-z">' + kl(z.tekst) + '</p>';
   if (tryb !== 'spr') {
     if (z.pod) h += '<ol class="pod">' + z.pod.map((p, i) => '<li><span class="lit">' + 'abcd'[i] + ')</span><span>' + kl(p) + '</span></li>').join('') + '</ol>';
     if (z.panele) h += '<div class="panele">' + z.panele.map(p => '<div class="panel' + (p.rzad ? ' szeroki' : '') + '">' + wieksze(p.svg) + '<div class="linie">' + p.linie.map(x => '<span>' + kl(x) + '</span>').join('') + '</div></div>').join('') + '</div>';
@@ -140,6 +149,7 @@ function zadanieHtml(n, z, tryb) {
     }
   }
   if (tryb === 'spr') {
+    if (z.nr === 1 && s.kiro[n]) h += '<p class="od-kiro">Punkty wpisał Kiro ze zdjęcia kartki, ' + new Date(s.kiro[n]).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) + '. Gdy coś się nie zgadza, popraw stuknięciem.</p>';
     if (z.zasada) h += '<p class="drugi">' + z.zasada + '</p>';
     h += '<ul class="jednostki">' + z.jedn.map(u => {
       const v = oc[u.id];
@@ -149,7 +159,8 @@ function zadanieHtml(n, z, tryb) {
         return '<button class="wz-przycisk" type="button" data-a="oc" data-u="' + u.id + '" data-v="' + val + '" aria-pressed="' + on + '"' +
           (on ? ' style="--p-barwa:' + (p === 0 ? 'var(--wz-blad)' : p === u.max ? 'var(--wz-stan-pracuje)' : 'var(--wz-akcent)') + '"' : '') + '><span class="t">' + (on ? (p ? '✓ ' : '✗ ') : '') + nap + '</span></button>';
       }).join('');
-      return '<li class="jedn"><span class="lit">' + litera(z, u) + '</span><div class="opis"><b>' + u.klucz + '</b>' + (u.uwaga ? '<span class="drugi">' + u.uwaga + '</span>' : '') + '</div><div class="oceny">' + btn + '</div></li>';
+      const pyt = (z.luki || z.pod || [])[z.jedn.indexOf(u)];
+      return '<li class="jedn"><span class="lit">' + litera(z, u) + '</span><div class="opis">' + (pyt ? '<span class="drugi">' + String(pyt).replace(/\[\[|\]\]/g, '').replace(/_{3,}/g, '?') + '</span>' : '') + '<b>' + u.klucz + '</b>' + (u.uwaga ? '<span class="drugi">' + u.uwaga + '</span>' : '') + '</div><div class="oceny">' + btn + '</div></li>';
     }).join('') + '</ul>';
   }
   return h + '</section>';
@@ -218,7 +229,22 @@ ekranEl.addEventListener('click', e => {
     if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => { s = JSON.parse(stary); napraw(); zapisz(); rysuj(true); }, 'Cofnij');
   }
 });
+// Oceny od Kiro: po zdjęciu kartki Kiro zapisuje punkty w oceny3.json obok strony; strona bierze je przy starcie i po powrocie do okna.
+async function odKiro() {
+  try {
+    const r = await fetch('oceny3.json', { cache: 'no-store' }); if (!r.ok) return;
+    const j = await r.json(), czas = Date.parse(j.czas) || 0; let zm = null;
+    for (const [n, oc] of Object.entries(j.grupy || {})) {
+      if (!D3.K[n] || (s.kiro[n] || 0) >= czas) continue;
+      if (!zm) { hist.push(JSON.stringify(s)); pon.length = 0; }
+      s.oc[n] = Object.assign({}, s.oc[n], oc); s.kiro[n] = czas; s.tryb[n] = 'spr'; zm = n;
+    }
+    if (zm) { if (!s.wybor) s.wybor = zm; zapisz(); rysuj(true); }
+  } catch (e) { /* strona w sieci: bez pliku */ }
+}
+addEventListener('focus', odKiro);
 rysuj(true);
+odKiro();
 </script>
 </body>
 </html>
