@@ -29,6 +29,14 @@ main.wz-siatka { min-height: 100vh; min-height: 100dvh; grid-template-rows: 1fr 
 .gdzie { display: grid; gap: 12px; font-size: 13px; line-height: 18px; color: var(--wz-tekst-drugi); }
 .zdanie { font-size: 22px; line-height: 30px; padding: 24px 20px; }
 .zdanie.duze { font-size: 28px; line-height: 36px; }
+/* Zofia: kółko ▶ / ❚❚ w prawym górnym rogu zdania, na wysokości pierwszej linii. */
+.zdanie { display: flex; align-items: flex-start; gap: 16px; }
+.zdanie > .tekst { flex: 1; min-width: 0; }
+.zdanie > .zofia { --p-wys: 40px; flex: none; margin: -5px 0 -5px 0; }
+@media (pointer: coarse) { .zdanie > .zofia { --p-wys: 48px; margin: -9px 0 -9px 0; } }
+/* Znak 24 px (trójkąt z puli Wzornika w polu 24, środek ciężkości w 12,12): w kole 40 i 48 px po 8 i 12 px z każdej strony. */
+.zdanie > .zofia > svg { width: 24px; height: 24px; }
+.znak-pelny { fill: currentColor; stroke: none; }
 .dla-ciebie { display: grid; gap: 12px; background: var(--wz-tlo-drugie); }
 .dla-ciebie > p { margin: 0; }
 .potem { display: grid; gap: 12px; justify-items: start; }
@@ -103,6 +111,31 @@ main.wz-siatka > .dol {
   .dol > .wz-kolko { grid-column: 4 / 5; }
   .dol > .wz-kolko + .wz-pelny { grid-column: 5 / 10; }
 }
+.spis { display: grid; gap: 8px; }
+.uklad { display: grid; gap: 40px; align-content: start; }
+.kartki { display: grid; gap: 16px; }
+.strona-k { display: grid; gap: 8px; }
+.nad-kartka { display: flex; align-items: center; gap: 8px; }
+.nad-kartka > .odp-p, .nad-kartka > .drugi { flex: 1; }
+.nad-kartka > .drugi { font-size: 13px; color: var(--wz-tekst-drugi); }
+.odp-p[aria-pressed="true"] { --p-tlo: color-mix(in srgb, #0b57d0 16%, var(--wz-karta)); --p-napis: #0b57d0; }
+.odp-p[aria-pressed="true"] .t { font-weight: 700; }
+.kartka.z-odp { border-color: #0b57d0; box-shadow: 0 0 0 1px #0b57d0, 0 4px 12px rgba(11, 87, 208, .18); }
+.kartka[data-akcja="odpowiedzi"] { cursor: pointer; }
+.kartka { display: block; margin: 0; padding: 0; border: 1px solid var(--wz-obwodka); border-radius: 8px; overflow: hidden; background: #ffffff; cursor: zoom-in; box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 4px 12px rgba(0, 0, 0, .06); }
+.kartka img { display: block; width: 100%; height: auto; }
+.kartka:focus-visible { outline: 2px solid var(--wz-fokus); outline-offset: 2px; }
+.klas { justify-self: stretch; }
+.lupa { position: fixed; inset: 0; z-index: 50; overflow: auto; display: grid; justify-items: center; align-content: start; padding: 24px; background: rgba(0, 0, 0, .82); }
+.lupa img { display: block; width: min(100%, 1240px); height: auto; border: 1px solid rgba(255, 255, 255, .16); border-radius: 8px; background: #ffffff; }
+.lupa-x { position: fixed; top: 16px; right: 16px; z-index: 51; }
+@media (min-width: 1100px) {
+  main.wz-siatka.szeroki > .tresc { grid-column: 2 / 12; }
+  /* Kartka na 6 kolumnach siatki, pomoc na 4: krawędzie stoją na liniach siatki okna. */
+  .uklad { grid-template-columns: repeat(10, minmax(0, 1fr)); grid-template-rows: repeat(4, auto) 1fr; column-gap: var(--k-odstep); row-gap: 40px; align-items: start; }
+  .uklad > .kartki { grid-column: 1 / 7; grid-row: 1 / 6; }
+  .uklad > :not(.kartki) { grid-column: 7 / 11; }
+}
 </style>
 </head>
 <body>
@@ -131,109 +164,108 @@ function cwiczenia() {
 // Odpowiedź do zadania Maja widzi na ekranie razem z mamą, więc stoi schowana, aż Kasia ją rozwinie (Jacek, 28.11.2026).
 const rozwiniete = new Set();
 const stareWidac = new Set();
+// Liczba nie odrywa się od jednostki ani od znaku „=” przed nią (zdanie stoi obok kółka Zofii, więc linia jest krótsza).
+const twarde = t => String(t).replace(/(\d) (?=(mm|cm|dm|km|m)\b|°)/g, '$1\u00a0').replace(/ = /g, '\u00a0= ');
 const kreska = w => '<div class="kreska">' + w.map(([a, b]) => '<span>' + a + '</span><span>' + b + '</span>').join('') + '</div>';
 
-// Dział III (od 4.12.2026): każdy krok ma zdanie dla Mai, co robicie, wyjaśnienie dla rodzica, odpowiedź i podpowiedź. Dział II leży w index-dzial-II.html.
+// Dział III (od 4.12.2026 wieczorem): okno jest kopią wydruku „0 Wszystko do druku dla Mai - ponumerowane.pdf”, strona po stronie,
+// z tymi samymi numerami (Jacek: „jak ja nie mam kopii tego, co jest na papierze elektronicznie?”). Obraz każdej strony leży
+// w kartki/strona-NN.jpg (robi go narzedzia\zrob-kartki-na-ekran.ps1 z PDF). Dział II leży w index-dzial-II.html.
+const ILE_STRON = 17;
 const KROKI = [
-  { id: 'jednostki',
+  { id: 'jednostki', strony: [1], kiedy: 'sobota wieczorem, sesja 2 (powtórka)', krotko: 'sobota',
     nazwa: 'Jednostki',
-    czas: '10 min',
-    zdanie: '„Schodki: km, m, dm, cm, mm. W dół dopisuję zera: jeden schodek to jedno zero.”',
-    potem: '<span>Narysujcie w zeszycie schodki z góry na dół: km, m, dm, cm, mm. Uwaga: z km na m to trzy zera, bo 1 km = 1000 m.</span><span>Potem Maja: 4 cm = ? mm, 12 cm = ? mm, 3 dm = ? cm, 25 dm = ? cm, 5 m = ? cm, 7 km = ? m. Dalej karta 1 z wydruku.</span>',
-    dobrze: '40 mm, 120 mm, 30 cm, 250 cm, 500 cm, 7000 m.',
-    nieIdzie: 'policzcie schodki palcem: m → dm → cm to dwa schodki, więc dwa zera.',
-    znaczy: 'Jednostki długości od największej: kilometr, metr, decymetr, centymetr, milimetr. Każdy schodek w dół to 10 razy więcej, tylko z kilometra na metr 1000 razy.',
-    jak: 'Nie mów „mnożymy przez 10”, tylko „dopisujemy zero”. Maja liczy schodki i dopisuje tyle zer. Sprawdzenie: jednostka mniejsza, więc liczba musi wyjść większa.' },
-  { id: 'odleglosc',
+    zdanie: '„Patrzę, ile zer ma liczba po prawej, i tyle zer dopisuję: 1 cm = 10 mm, 1 dm = 10 cm, 1 m = 100 cm, 1 km = 1000 m.”',
+    potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi kartkę sama, bez podpowiadania.</span><span>Sześć przykładów, te same i w tej samej kolejności co w zadaniu 6 klasówki.</span>',
+    kartka: '3 cm = 30 mm, 17 cm = 170 mm, 2 dm = 20 cm, 15 dm = 150 cm, 2 m = 200 cm, 4 km = 4000 m.',
+    nieIdzie: 'zgaduje zera (300, 3000, 30)? Zanim wpisze, niech ołówkiem dopisze obok równość z szarej ramki z tymi samymi jednostkami, na przykład 1 cm = 10 mm, i przepisze tyle zer, ile w niej stoi. 2 m = ? cm: 1 m = 100 cm, w 100 są dwa zera, więc 200 cm.',
+    znaczy: 'Jednostki długości od największej: km, m, dm, cm, mm. 1 km = 1000 m, a każdy następny krok w dół to 10 razy więcej (schodki ze str. 101 na kartce z postaciami).',
+    jak: 'Nie mów „mnożymy przez 10”, tylko „dopisujemy zera”. Sprawdzenie: jednostka mniejsza, więc liczba wychodzi większa: 17 cm to 170 mm.' },
+  { id: 'odleglosc', strony: [2], kiedy: 'sobota wieczorem, sesja 2 (powtórka)', krotko: 'sobota',
     nazwa: 'Odległość od prostej',
-    czas: '5 min',
     zdanie: '„Odległość punktu od prostej to odcinek z kwadracikiem. Przepisuję jego liczbę z jednostką.”',
-    potem: 'Karta 2 z wydruku: przy każdym rysunku Maja szuka kwadracika z kropką i pisze liczbę razem z jednostką, na przykład „8 cm”.',
-    dobrze: 'karta 2: 6 cm, 4 dm, 9 m, 5 cm.',
-    nieIdzie: 'zapytaj na piśmie: „Gdzie jest mały kwadracik?” To zawsze ten odcinek.',
+    potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi kartkę sama, bez podpowiadania.</span><span>To te same trzy rysunki co w zadaniu 8 klasówki.</span>',
+    kartka: 'przy P: 8 cm, przy L: 5,4 dm, przy Q: 9 m.',
+    nieIdzie: 'zapytaj na piśmie: „Gdzie jest mały kwadracik?” To zawsze ten odcinek. Duża kropka z literą to punkt, mała w kwadraciku to tylko znak kąta prostego.',
     znaczy: 'Odległość punktu od prostej to najkrótsza droga z punktu do prostej. Najkrótszy jest odcinek prostopadły, czyli taki, który tworzy z prostą kąt prosty (kwadracik z kropką).',
     jak: 'Pozostałe odcinki są dłuższe i stoją na rysunku po to, żeby zmylić. Bez jednostki (cm, dm, m) nie ma punktu, więc Maja zawsze ją przepisuje.' },
-  { id: 'skala-odcinek',
+  { id: 'skala-odcinek', strony: [3], kiedy: 'niedziela, sesja 4', krotko: 'niedziela',
     nazwa: 'Odcinek w skali',
-    czas: '10 min',
     zdanie: '„Jedynka z przodu: rysunek mniejszy, dzielę. Jedynka z tyłu: rysunek większy, mnożę.”',
-    potem: 'Przykład: odcinek 12 cm w skali 1 : 3 ma 12 : 3 = 4 cm, a w skali 2 : 1 ma 12 · 2 = 24 cm. Potem Maja: 12 cm w skali 1 : 2, 1 : 4 i 3 : 1. Dalej karta 3.',
-    dobrze: '6 cm, 3 cm, 36 cm.',
-    nieIdzie: 'dzielenie przez 4 to dwa razy połowa: 12 → 6 → 3. Przez 8 to trzy razy połowa.',
+    potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi kartkę sama, bez podpowiadania.</span><span>Odcinek 16 cm w czterech skalach z zadania 9 klasówki, każda 3 razy.</span>',
+    kartka: '1 : 4 → 4 cm, 1 : 8 → 2 cm, 2 : 1 → 32 cm, 3 : 1 → 48 cm (każda 3 razy).',
+    nieIdzie: 'dzielenie przez 4 to dwa razy połowa: 16 → 8 → 4. Przez 8 to trzy razy połowa: 16 → 8 → 4 → 2.',
     znaczy: 'Skala mówi, ile razy rysunek jest mniejszy albo większy od prawdziwej rzeczy. 1 : 4 znaczy, że rysunek jest 4 razy mniejszy. 3 : 1 znaczy, że jest 3 razy większy.',
-    jak: 'Patrzcie, po której stronie stoi jedynka. Z przodu: pomniejszamy, czyli dzielimy. Z tyłu: powiększamy, czyli mnożymy. 16 · 3 to 16 + 16 + 16.' },
-  { id: 'przylegle',
-    nazwa: 'Kąty przyległe',
-    czas: '10 min',
-    zdanie: '„Dwa kąty obok siebie na jednej prostej mają razem 180°.”',
-    potem: 'Narysuj prostą i półprostą z punktu na niej. Kąt 60° i kąt obok to razem kąt półpełny, czyli 180°, więc drugi ma 180 − 60 = 120°. Potem Maja: obok 35°, obok 118°, obok 124°. Dalej karta 4, góra.',
-    dobrze: '145°, 62°, 56°.',
-    nieIdzie: 'odejmowanie od 180 w dwóch krokach: 180 − 35: najpierw 180 − 30 = 150, potem 150 − 5 = 145.',
-    znaczy: 'Kąty przyległe mają wspólne ramię, a ich dwa pozostałe ramiona tworzą jedną prostą. Razem zawsze dają 180°, czyli kąt półpełny (pół obrotu).',
-    jak: 'Prosta to pół obrotu, czyli 180°. Jeśli jeden kawałek ma 35°, drugi to reszta do 180. Sprawdzenie dodawaniem: 145 + 35 = 180.' },
-  { id: 'wierzcholkowe',
-    nazwa: 'Kąty wierzchołkowe',
-    czas: '5 min',
-    zdanie: '„Dwa kąty naprzeciw siebie przy skrzyżowaniu prostych są takie same.”',
-    potem: 'Narysuj X z dwóch prostych i zaznacz kąt 50° po lewej. Naprzeciw, po prawej, też jest 50°. Kąty u góry i u dołu mają po 180 − 50 = 130°. Potem karta 4, rysunki na dole.',
-    dobrze: 'karta 4: α = 130°, β = 50°; γ = 145°; δ = 40°, ε = 140°; α = 116°, β = 116°.',
-    nieIdzie: 'napisz przy kącie: „Naprzeciw czy obok?” Naprzeciw: tyle samo. Obok: 180 minus.',
-    znaczy: 'Kąty wierzchołkowe mają wspólny wierzchołek i leżą naprzeciw siebie tam, gdzie krzyżują się dwie proste. Zawsze mają tę samą miarę.',
-    jak: 'Przy skrzyżowaniu są tylko dwie różne miary: dwa mniejsze kąty i dwa większe. Mniejszy i większy razem dają 180°.' },
-  { id: 'katomierz',
+    jak: 'Patrzcie, po której stronie stoi jedynka. Z przodu: pomniejszamy, czyli dzielimy. Z tyłu: powiększamy, czyli mnożymy. 16 · 3 to 16 + 16 + 16 = 48.' },
+  { id: 'katy', strony: [4], kiedy: 'niedziela, sesja 3', krotko: 'niedziela',
+    nazwa: 'Kąty przyległe i wierzchołkowe',
+    zdanie: '„Naprzeciw siebie: tyle samo. Obok siebie na jednej prostej: razem 180°.”',
+    potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi kartkę sama, bez podpowiadania.</span><span>Najpierw „Ile brakuje do 180?” na liczbach z klasówki, potem rysunki z zadań 7 i 1. Na rysunkach najpierw kąty naprzeciw, bo nic nie trzeba liczyć.</span>',
+    kartka: '180 − 42 = 138, 180 − 55 = 125, 180 − 136 = 44, 180 − 112 = 68, 180 − 138 = 42, 180 − 125 = 55, 180 − 44 = 136, 180 − 68 = 112. Rysunki: α = 138°, β = 42°, γ = 125°, δ = 44°; na dole α = 112°, β = 27°, γ = 68°.',
+    nieIdzie: 'odejmuj jak w szarej ramce: 180 − 42, najpierw 180 − 40 = 140, potem 140 − 2 = 138. Przy rysunku napisz: „Naprzeciw czy obok?”',
+    znaczy: 'Kąty przyległe leżą obok siebie i razem tworzą prostą, czyli 180° (pół obrotu). Kąty wierzchołkowe leżą naprzeciw siebie tam, gdzie krzyżują się dwie proste, i zawsze mają tę samą miarę.',
+    jak: 'Przy skrzyżowaniu są tylko dwie różne miary: dwa mniejsze kąty i dwa większe, a mniejszy z większym dają razem 180°. Sprawdzenie dodawaniem: 138 + 42 = 180.' },
+  { id: 'katomierz', strony: [5], kiedy: 'sobota wieczorem, sesja 2', krotko: 'sobota wieczorem',
     nazwa: 'Kątomierz',
-    czas: '15 min',
     zdanie: '„Najpierw mówię: ostry czy rozwarty. Potem mierzę.”',
-    potem: 'Karta 5 z wydruku i kątomierz. Trzy kroki: 1) ostry (mniejszy od rogu kartki) czy rozwarty; 2) środek kątomierza na wierzchołku, dolna linia na poziomym ramieniu; 3) czytaj skalę, która przy tym ramieniu ma 0.',
-    dobrze: 'karta 5: 35°, 65°, 120°, 150°, 80°, 100°. Różnica do 2° też jest dobra.',
-    nieIdzie: 'wynik nie pasuje do kroku 1 (ostry, a wyszło 145°)? Czyta złą skalę: niech weźmie drugą liczbę na tej samej kresce.',
+    potem: '<span>Najpierw sprawdźcie, gdzie na Waszym kątomierzu jest linia 0: bywa nad krawędzią plastiku.</span><span>Potem kartka: te same dwa kąty co w zadaniu 2 klasówki, każdy do zmierzenia 2 razy.</span>',
+    kartka: '|∢BOK| = 70°, ostry; α = 137°, rozwarty. Oba razy to samo, dobrze też ± 2°.',
+    nieIdzie: 'wynik nie pasuje do kroku 1 (ostry, a wyszło 110°)? Czyta złą skalę: niech weźmie drugą liczbę na tej samej kresce, czyli 70°.',
     znaczy: 'Rodzaje kątów: ostry (mniej niż 90°), prosty (90°, jak róg kartki), rozwarty (więcej niż 90°, mniej niż 180°), półpełny (180°, prosta), pełny (360°, cały obrót).',
-    jak: 'Kątomierz ma dwie skale, dlatego dzieci mylą 60° ze 120°. Ocena „ostry czy rozwarty” na start od razu wyłapuje ten błąd. Na klasówce rodzaj kąta to osobny punkt, więc Maja wpisuje go zawsze.' },
-  { id: 'trzy-proste',
-    nazwa: 'Zadanie z trzema prostymi',
-    czas: '10 min',
-    zdanie: '„Szukam par: naprzeciw tyle samo, obok na prostej 180 minus.”',
-    potem: 'Klasówka próbna C, zadanie 1, w aplikacji albo na wydruku. Przy każdej literze Maja pyta: z którym danym kątem ten kąt leży naprzeciw, a z którym obok na prostej? Najpierw kąty naprzeciw, bo nic nie trzeba liczyć.',
-    dobrze: 'klasówka C: α = 118°, β = 35°, γ = 62°.',
-    nieIdzie: 'zakryj kartką resztę rysunku i zostaw jedno skrzyżowanie.',
-    znaczy: 'Na rysunku są dwa skrzyżowania. Przy każdym działają te same dwie zasady: naprzeciw tyle samo, obok na prostej razem 180°.',
-    jak: 'Patrzcie na jedno skrzyżowanie naraz. Kąt z drugiego skrzyżowania pomaga tylko wtedy, gdy leży dokładnie naprzeciw.' },
-  { id: 'plan',
+    jak: 'Kątomierz ma dwie skale, dlatego dzieci mylą 70° ze 110°. Ocena „ostry czy rozwarty” na start od razu wyłapuje ten błąd. Na klasówce rodzaj kąta to osobny punkt, więc Maja wpisuje go zawsze.' },
+  { id: 'plan', strony: [6], kiedy: 'pomijamy', krotko: 'pomijamy',
     nazwa: 'Plan i mapa',
-    czas: '10 min',
-    zdanie: '„Mnożę przez skalę, skreślam dwa zera i mam metry.”',
-    potem: 'Przykład: plan w skali 1 : 10 000, na planie 8 cm. 8 · 10 000 = 80 000 cm. Skreślamy dwa zera: 800 m. Odpowiedź: „Odp. Biblioteka jest 800 m od domu Zosi.” Potem karta 6.',
-    dobrze: 'karta 6: 300 m, 2 km, 1 km 200 m, 2 km, 700 m, 2 km.',
-    nieIdzie: 'mnożenie z zerami: najpierw cyfry (8 · 1 = 8), potem dopisz wszystkie zera z obu liczb.',
-    znaczy: 'Skala 1 : 10 000 znaczy, że 1 cm na planie to 10 000 cm w terenie. 100 cm to 1 m, więc skreślenie dwóch zer zamienia centymetry na metry. 1000 m to 1 km.',
+    zdanie: '„Mnożę przez skalę, skreślam dwa zera i mam metry. 1000 m to 1 km.”',
+    potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi w kratce zadanie 4, to samo co na klasówce.</span><span>Zadanie 5 (Wisła na mapie) pomijacie.</span>',
+    kartka: 'Zad. 4: 5 · 20 000 = 100 000 cm = 1000 m = 1 km. Odp. Biblioteka jest 1 km od domu Zosi. Zad. 5, pomijane: 34 cm 9 mm.',
+    nieIdzie: 'mnożenie z zerami: najpierw cyfry (5 · 2 = 10), potem dopisz cztery zera z 20 000, więc 100 000.',
+    znaczy: 'Skala 1 : 20 000 znaczy, że 1 cm na planie to 20 000 cm w terenie. 100 cm to 1 m, więc skreślenie dwóch zer zamienia centymetry na metry: 100 000 cm = 1000 m = 1 km.',
     jak: 'Zadanie ma 2 punkty: jeden za obliczenie, drugi za zdanie z odpowiedzią. Maja zawsze pisze „Odp.” i jednostkę.' },
-  { id: 'na-czworke',
+  { id: 'na-czworke', strony: [7], kiedy: 'pomijamy', krotko: 'pomijamy',
     nazwa: 'Na czwórkę: kąty z treścią',
-    czas: '10 min, gdy jest siła',
     zdanie: '„Dwa kąty przyległe mają razem 180°. Dzielę 180 na kawałki.”',
-    potem: '„3 razy większy”: 1 + 3 = 4 kawałki, 180 : 4 = 45, drugi 3 · 45 = 135. „O 40° mniejszy”: 180 − 40 = 140, połowa to 70, drugi 70 + 40 = 110. Potem karta 7.',
-    dobrze: 'karta 7: 60° i 120°, 45° i 135°, 30° i 150°, 70° i 110°, 80° i 100°, 60° i 120°.',
+    potem: '<span>Na trójkę niepotrzebne. Gdy zostanie siła: szara ramka, potem zadanie 3 w kratce, to samo co na klasówce.</span>',
+    kartka: 'a) 66° i 114°; b) 20° i 160°.',
     nieIdzie: 'odpuśćcie. Na klasówce to zadanie Maja robi na końcu, a trójka jest i bez niego.',
-    znaczy: '„Jeden jest 3 razy większy od drugiego” znaczy: mały to jeden kawałek, duży to trzy takie kawałki, a wszystkie cztery razem dają 180°.',
-    jak: 'Rysujcie kawałki jako kreski: | i |||. Cztery kreski to 180°, więc jedna kreska to 45°. Sprawdzenie: oba kąty razem dają 180.' },
-  { id: 'kolejnosc',
-    nazwa: 'Kolejność na klasówce',
-    czas: '5 min',
-    zdanie: '„Najpierw łatwe punkty: 6, 8, 9, 7, 1, 2, 4. Na koniec 3 i 5. Nic nie zostawiam puste.”',
-    potem: 'Na dziale II Maja zostawiła puste zadanie z rozkładem, choć je umiała, a w zadaniu „zaznacz wszystkie” zaznaczała za mało. Dlatego przy każdym zadaniu coś pisze, choćby sposób albo jednostkę, i czyta polecenie do końca.',
-    nieIdzie: 'niech napisze kolejność na górze kartki: 6, 8, 9, 7, 1, 2, 4, 3, 5.',
-    znaczy: 'Łatwe zadania (jednostki, odległość, skala odcinka i kąty) dają razem około 24 z 33 punktów. Trójka zaczyna się od około 17.',
-    jak: 'Przy zadaniu z obliczeniami punkt daje już sam dobry sposób, nawet gdy wynik wyjdzie zły. Puste miejsce to zawsze zero.' },
-  { id: 'koniec',
-    nazwa: 'Koniec',
-    koniec: true,
-    zdanie: '„Brawo. Każda z tych rzeczy to punkty na klasówce.”',
-    potem: 'Zrób zdjęcie zeszytu i wyślij je Jackowi.' }
+    znaczy: '„Jeden jest 8 razy większy od drugiego” znaczy: mały to jeden kawałek, duży to osiem takich kawałków, a wszystkie dziewięć razem dają 180°.',
+    jak: 'Rysujcie kawałki jako kreski: jedna i osiem. Dziewięć kresek to 180°, więc jedna kreska to 20°, a duży kąt 160°. Sprawdzenie: 20 + 160 = 180.' },  { id: 'C', strony: [8, 9], klasowka: 'C', kiedy: 'zapas', krotko: 'zapas',
+    nazwa: 'Klasówka próbna C',
+    zdanie: '„Najpierw 6, 8, 9, potem 7, 1, 2, 4, na koniec 3 i 5. Nic nie zostawiam puste.”',
+    potem: '<span>Zapas. Najpierw grupa B, bo podobno w klasie była tylko jedna grupa. C ma te same zadania z innymi liczbami: przyda się, gdy zostanie czas.</span><span>Zadania robi nie po kolei, tylko w kolejności 6, 8, 9, 7, 1, 2, 4, 3, 5. Potem sprawdzacie punkty razem.</span>',
+    nieIdzie: 'zadanie, które nie idzie, Maja zostawia na koniec i idzie dalej. Na końcu wpisuje przy nim choćby sposób albo jednostkę.',
+    znaczy: 'Numery to zadania na klasówce: 6 jednostki, 8 odległość, 9 odcinek w skali, 7 kąty na rysunku, 1 kąty przy trzech prostych, 2 kątomierz, 4 plan, 3 kąty z treścią, 5 mapa w kilometrach. Najpierw łatwe, bo dają pewne punkty: zadania 6, 8, 9 i 7 to razem 17 p., czyli już trójka.',
+    jak: 'Przy zadaniu z obliczeniami punkt daje już sam dobry sposób, nawet gdy wynik wyjdzie zły. Puste miejsce to zawsze zero. W zadaniu 1 patrzcie na jedno skrzyżowanie naraz.' },
+  { id: 'D', strony: [10, 11], klasowka: 'D', kiedy: 'zapas, gdy idzie szybko', krotko: 'zapas',
+    nazwa: 'Klasówka próbna D',
+    zdanie: '„Co trzeba w tym zadaniu zrobić?”',
+    potem: 'Zapas. Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
+    nieIdzie: 'pokaż kartkę z tym samym tematem: jednostki to strona 1, kąty strona 4, plan strona 6.',
+    znaczy: 'Te same zadania co w C, tylko inne liczby. Maja uczy się rozpoznawać zadanie, a nie zapamiętywać wyników.' },
+  { id: 'E', strony: [12, 13], klasowka: 'E', kiedy: 'zapas, gdy idzie szybko', krotko: 'zapas',
+    nazwa: 'Klasówka próbna E',
+    zdanie: '„Co trzeba w tym zadaniu zrobić?”',
+    potem: 'Zapas. Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
+    nieIdzie: 'pokaż kartkę z tym samym tematem: jednostki to strona 1, kąty strona 4, plan strona 6.',
+    znaczy: 'Te same zadania co w C, tylko inne liczby. Maja uczy się rozpoznawać zadanie, a nie zapamiętywać wyników.' },
+  { id: 'F', strony: [14, 15], klasowka: 'F', kiedy: 'zapas, gdy idzie szybko', krotko: 'zapas',
+    nazwa: 'Klasówka próbna F',
+    zdanie: '„Co trzeba w tym zadaniu zrobić?”',
+    potem: 'Zapas. Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
+    nieIdzie: 'pokaż kartkę z tym samym tematem: jednostki to strona 1, kąty strona 4, plan strona 6.',
+    znaczy: 'Te same zadania co w C, tylko inne liczby. Maja uczy się rozpoznawać zadanie, a nie zapamiętywać wyników.' },
+  { id: 'B', strony: [16, 17], klasowka: 'B', kiedy: 'po każdej karcie, całość w niedzielę i w poniedziałek', krotko: 'po każdej karcie',
+    nazwa: 'Grupa B, prawdziwa z klasy',
+    zdanie: '„Tak jak jutro. Kolejność 6, 8, 9, 7, 1, 2, 4, na koniec 3 i 5.”',
+    potem: '<span>Przez weekend po każdej karcie: z czystej kopii zadanie z tego tematu (karta 1 → 6, 2 → 8, 3 → 9, 4 → 7 i 1, 5 → 2, 6 → 4, 7 → 3), sprawdzane niebieską kopią.</span><span>Niedziela, sesja 5: cała grupa B na drugiej czystej kopii, 40 minut, bez pomocy, zadanie 5 na koniec. Poniedziałek, sesja 7: to samo na trzeciej kopii. Punkty liczy okno klasówek.</span><span>Sesja 8: kartka z odpowiedziami na niebiesko. Przy każdym błędzie: skąd się wziął ten wynik. Potem spakujcie kątomierz, linijkę, ołówek i gumkę.</span>',
+    nieIdzie: 'pokaż na niebieskiej kopii, skąd się wziął wynik, na przykład 138: kąt obok na prostej, 180 − 42.',
+    znaczy: 'Numery to zadania na klasówce: 6 jednostki, 8 odległość, 9 odcinek w skali, 7 kąty na rysunku, 1 kąty przy trzech prostych, 2 kątomierz, 4 plan, 3 kąty z treścią, 5 mapa w kilometrach. Najpierw łatwe, bo dają pewne punkty: zadania 6, 8, 9 i 7 to razem 17 p., czyli już trójka. To prawdziwa klasówka z klasy Mai. Podobno była tylko jedna grupa, więc najpewniej we wtorek będzie ta sama.',
+    jak: 'Jeśli we wtorek Maja dostanie grupę B, zna ją 1:1. Jeśli dostanie A (te same zadania, inne liczby), policzy sposobem z kart, a niedzielna klasówka C sprawdza właśnie to.' }
 ];
 
 let stan = {};
 try { stan = JSON.parse(localStorage.getItem(KLUCZ) || '{}') || {}; } catch (e) { stan = {}; }
 if (!Number.isInteger(stan.krok) || stan.krok < 0 || stan.krok > KROKI.length) stan.krok = 0;
+if (stan.wersja !== 3) { stan.krok = 0; stan.wersja = 3; }
 stan.notatki = stan.notatki || {};
 stan.watek = stan.watek || {};
 const q = new URLSearchParams(location.search);
@@ -303,10 +335,10 @@ function markdown(t) {
 function poleKiro(k) {
   return '<div class="wz-karta pudlo" data-pudlo="' + k.id + '">' +
     '<button class="uchwyt-pola" type="button" aria-label="Zmień wysokość pola" data-dymek="Przeciągnij, żeby zmienić wysokość">' + LUK + '</button>' +
-    '<textarea data-pole="' + k.id + '" rows="2" aria-label="Wiadomość do Kiro" placeholder="Jak poszło albo o co zapytać Kiro? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>' +
+    '<textarea data-pole="' + k.id + '" rows="2" aria-label="' + (zKiro ? 'Wiadomość do Kiro' : 'Jak poszło') + '" placeholder="' + (zKiro ? 'Jak poszło albo o co zapytać Kiro? Wpisz albo powiedz.' : 'Jak poszło? Wpisz albo powiedz.') + '">' + esc(stan.notatki[k.id] || '') + '</textarea>' +
     '<div class="pudlo-dol"><span class="info" aria-live="polite"></span>' +
     '<button class="wz-przycisk wz-kolko mik" type="button" data-akcja="mik" aria-label="Dyktuj" data-dymek="Dyktuj, na końcu powiedz „odbiór”">' + MIK + '</button>' +
-    '<button class="wz-przycisk wz-kolko wyslij-k" type="button" data-akcja="zapytaj" aria-label="Wyślij do Kiro" data-dymek="Wyślij do Kiro (Enter)">' + STRZALKA + '</button>' +
+    (zKiro ? '<button class="wz-przycisk wz-kolko wyslij-k" type="button" data-akcja="zapytaj" aria-label="Wyślij do Kiro" data-dymek="Wyślij do Kiro (Enter)">' + STRZALKA + '</button>' : '') +
     '</div></div><div class="watek" data-watek="' + k.id + '"></div>';
 }
 function rysujWatek(id) {
@@ -342,35 +374,66 @@ function rysujWatek(id) {
   });
 }
 
+// Strony z odpowiedziami na niebiesko (kartki/strona-NN-odp.jpg): klik w kartkę albo „Wpisz odpowiedzi” (Jacek, 5.12.2026).
+const Z_ODP = [1, 2, 3, 4, 5, 6, 7, 16, 17];
+const pokazane = new Set();
+const obrazStrony = (n, odp) => 'kartki/strona-' + String(n).padStart(2, '0') + (odp ? '-odp' : '') + '.jpg';
+const LUPA = SVG('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>');
+const nazwaStron = k => k.strony.length > 1 ? 'Strony ' + k.strony[0] + '–' + k.strony[k.strony.length - 1] : 'Strona ' + k.strony[0];
+const X = SVG('<path d="M4 4l8 8M12 4l-8 8"/>');
+const doSpisu = '<button class="wz-przycisk wz-kolko" type="button" data-akcja="spis" aria-label="Spis stron" data-dymek="Spis stron">' + WSTECZ + '</button>';
 function rysuj() {
   let s;
+  ekran.classList.toggle('szeroki', stan.krok > 0);
   if (stan.krok === 0) {
-    s = '<div class="tresc"><div class="gdzie"><span>Dział III krok po kroku</span></div>' +
-      '<div class="wz-karta zdanie duze">Zeszyt, długopis i Maja obok.</div>' +
-      '<p>Maja czyta zdania z ramek sama, a działania dostaje na piśmie. Nie odpytuj jej głosem w trakcie pracy. Gdy się zatnie, po 2 minutach pokaż podpowiedź i idźcie dalej.' + (zKiro ? ' Gdy coś nie idzie, zapytaj Kiro w polu na dole karty.' : '') + '</p>' +
-      sekcja('Krótkie ćwiczenia osobno', '<div class="linki" aria-label="Ćwiczenia. Kolejność zmienisz przytrzymaniem i przeciągnięciem albo Alt i strzałką.">' +
-        cwiczenia().map(c => '<a class="wz-przycisk wz-wiersz" data-id="' + c.id + '" href="' + c.adres + '" draggable="false"><span class="t">' + c.nazwa + '</span><span class="drugi">' + c.czas + '</span></a>').join('') + '</div>') + '</div>' +
-      '<div class="dol">' + przycisk('dalej', 'Zaczynamy', true) + '</div>';
+    const wiersz = (k, i) => '<button class="wz-przycisk wz-wiersz" type="button" data-akcja="idz" data-krok="' + (i + 1) + '"><span class="t">' + nazwaStron(k) + ' · ' + k.nazwa + '</span><span class="drugi">' + k.krotko + '</span></button>';
+    const lista = f => '<div class="spis">' + KROKI.map((k, i) => f(k) ? wiersz(k, i) : '').join('') + '</div>';
+    s = '<div class="tresc">' + sekcja('Nauka, strony 1–7', lista(k => !k.klasowka)) + sekcja('Klasówki, strony 8–17', lista(k => k.klasowka)) + '</div>' +
+      '<div class="dol">' + przycisk('dalej', 'Zaczynamy od strony 1', true) + '</div>';
   } else {
-    const k = krokTeraz(), n = stan.krok, ile = KROKI.length;
-    s = '<div class="tresc"><div class="gdzie"><span>' + k.nazwa + (k.czas ? ' · ' + k.czas : '') + '</span>' +
-      '<div class="wz-pasek-postepu" role="progressbar" aria-label="Postęp" aria-valuemin="0" aria-valuemax="' + ile + '" aria-valuenow="' + n + '" style="--k-ile:' + (n / ile * 100) + '%"><i></i></div></div>' +
-      sekcja('Daj Mai przeczytać', '<div class="wz-karta zdanie">' + k.zdanie + '</div>') +
-      (k.potem ? sekcja(k.koniec ? 'Ty' : 'Co robicie', '<div class="potem">' + k.potem + '</div>') : '');
-    if (!k.koniec) {
-      const otw = rozwiniete.has(k.id);
-      s += sekcja('Tylko dla Ciebie', '<button class="wz-przycisk wz-wiersz rozwin" type="button" data-akcja="rozwin" aria-expanded="' + otw + '" aria-controls="odp-' + k.id + '"><span class="t">' + (k.dobrze ? 'Wyjaśnienie i odpowiedź' : 'Wyjaśnienie i podpowiedź') + '</span>' + W_DOL + '</button>' +
-        '<div class="wz-karta dla-ciebie" id="odp-' + k.id + '"' + (otw ? '' : ' hidden') + '>' + (k.znaczy ? '<p><b>Co to znaczy:</b> ' + k.znaczy + '</p>' : '') + (k.jak ? '<p><b>Jak wytłumaczyć:</b> ' + k.jak + '</p>' : '') + (k.dobrze ? '<p><b>Dobrze:</b> ' + k.dobrze + '</p>' : '') + '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>') +
-        (zKiro ? sekcja('Notatka albo pytanie do Kiro', poleKiro(k)) : '<textarea class="wz-pole" data-pole="' + k.id + '" rows="3" aria-label="Jak poszło" placeholder="Jak poszło? Wpisz albo powiedz.">' + esc(stan.notatki[k.id] || '') + '</textarea>');
-    } else if (zKiro) {
-      s += '<div class="watek" data-watek="koniec"></div>';
-    }
-    s += '</div><div class="dol">' + wstecz + (k.koniec ? przycisk('wyslij', zKiro ? 'Wyślij notatki do Kiro' : 'Wyślij notatki', true) : przycisk('dalej', 'Dalej', true)) + '</div>';
+    const k = krokTeraz(), nast = KROKI[stan.krok], otw = rozwiniete.has(k.id);
+    const kartki = '<div class="kartki">' + k.strony.map(nr => { const ma = Z_ODP.includes(nr), on = ma && pokazane.has(nr); return '<div class="strona-k"><div class="nad-kartka">' + (ma ? '<button class="wz-przycisk odp-p" type="button" data-akcja="odpowiedzi" data-nr="' + nr + '" aria-pressed="' + on + '"><span class="t">' + (on ? 'Schowaj odpowiedzi' : 'Wpisz odpowiedzi') + '</span></button>' : '<span class="drugi">Odpowiedzi: w oknie klasówki, „Sprawdź”</span>') + '<button class="wz-przycisk wz-kolko" type="button" data-akcja="powieksz" data-nr="' + nr + '" aria-label="Powiększ stronę ' + nr + '" data-dymek="Powiększ stronę ' + nr + '">' + LUPA + '</button></div><button class="kartka' + (on ? ' z-odp' : '') + '" type="button" data-akcja="' + (ma ? 'odpowiedzi' : 'powieksz') + '" data-nr="' + nr + '" aria-label="' + (ma ? 'Wpisz albo schowaj odpowiedzi na stronie ' + nr : 'Powiększ stronę ' + nr) + '" data-dymek="' + (ma ? (on ? 'Schowaj odpowiedzi' : 'Wpisz odpowiedzi na niebiesko') : 'Powiększ stronę ' + nr) + '"><img src="' + obrazStrony(nr, on) + '" alt="Strona ' + nr + ' z wydruku" width="1240" height="1755"></button></div>'; }).join('') + '</div>';
+    const dlaCiebie = '<button class="wz-przycisk wz-wiersz rozwin" type="button" data-akcja="rozwin" aria-expanded="' + otw + '" aria-controls="odp-' + k.id + '"><span class="t">' + (k.kartka ? 'Wyjaśnienie i odpowiedzi' : 'Wyjaśnienie i podpowiedź') + '</span>' + W_DOL + '</button>' +
+      '<div class="wz-karta dla-ciebie" id="odp-' + k.id + '"' + (otw ? '' : ' hidden') + '>' +
+      (k.znaczy ? '<p><b>Co to znaczy:</b> ' + k.znaczy + '</p>' : '') + (k.jak ? '<p><b>Jak wytłumaczyć:</b> ' + k.jak + '</p>' : '') +
+      (k.dobrze ? '<p><b>Rozgrzewka, dobrze:</b> ' + k.dobrze + '</p>' : '') + (k.kartka ? '<p><b>Kartka, dobrze:</b> ' + k.kartka + '</p>' : '') +
+      (k.klasowka ? '<p><b>Odpowiedzi:</b> w oknie klasówki, w trybie „Sprawdź”.</p>' : '') +
+      '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>';
+    s = '<div class="tresc"><div class="gdzie"><span>' + nazwaStron(k) + ' z ' + ILE_STRON + ' · ' + k.nazwa + ' · ' + k.kiedy + '</span></div>' +
+      '<div class="uklad">' +
+      sekcja('Daj Mai przeczytać', '<div class="wz-karta zdanie"><span class="tekst">' + twarde(k.zdanie) + '</span>' + zofiaGuzik(k) + '</div>') +
+      sekcja('Co robicie', '<div class="potem">' + k.potem + '</div>' + (k.klasowka ? '<a class="wz-przycisk klas" href="klasowki3.html?grupa=' + k.klasowka + '"><span class="t">Otwórz klasówkę ' + k.klasowka + ' i licz punkty</span></a>' : '')) +
+      kartki +
+      sekcja('Tylko dla Ciebie', dlaCiebie) +
+      (zKiro ? sekcja('Pytanie do Kiro', poleKiro(k)) : poleKiro(k)) +
+      '</div></div>' +
+      '<div class="dol">' + doSpisu + przycisk('dalej', nast ? 'Dalej: ' + nazwaStron(nast).toLowerCase() : 'Spis stron', true) + '</div>';
   }
   if (M.slucha) mowaStop('');
+  zofiaCisza();
   ekran.innerHTML = s;
   const t = ekran.querySelector('textarea'); if (t) dopasuj(t);
   if (stan.krok > 0) rysujWatek(krokTeraz().id);
+}
+function przelacz(nr) {
+  const on = !pokazane.has(nr); if (on) pokazane.add(nr); else pokazane.delete(nr);
+  ekran.querySelectorAll('[data-akcja="odpowiedzi"][data-nr="' + nr + '"]').forEach(b => {
+    b.setAttribute('aria-pressed', String(on));
+    if (b.classList.contains('kartka')) { b.classList.toggle('z-odp', on); b.dataset.dymek = on ? 'Schowaj odpowiedzi' : 'Wpisz odpowiedzi na niebiesko'; b.querySelector('img').src = obrazStrony(nr, on); }
+    else b.querySelector('.t').textContent = on ? 'Schowaj odpowiedzi' : 'Wpisz odpowiedzi';
+  });
+}
+// Strona z wydruku na cały ekran: X, Escape albo klik obok zamyka.
+function powieksz(nr) {
+  const o = document.createElement('div');
+  o.className = 'lupa'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-label', 'Strona ' + nr + ' z wydruku');
+  o.innerHTML = '<button class="wz-przycisk wz-kolko lupa-x" type="button" aria-label="Zamknij" data-dymek="Zamknij (Esc)">' + X + '</button><img src="' + obrazStrony(nr, pokazane.has(nr)) + '" alt="Strona ' + nr + ' z wydruku">';
+  document.body.appendChild(o);
+  const zamknij = () => { o.remove(); document.removeEventListener('keydown', klaw, true); };
+  const klaw = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); zamknij(); } };
+  document.addEventListener('keydown', klaw, true);
+  o.addEventListener('click', e => { if (e.target === o || e.target.closest('.lupa-x')) zamknij(); });
+  o.querySelector('.lupa-x').focus();
 }
 function dopasuj(t) {
   // Wysokość ustawiona uchwytem zostaje; bez niej pole rośnie samo z tekstem.
@@ -382,8 +445,9 @@ function dopasuj(t) {
   if (document.activeElement === t && t.selectionEnd === t.value.length) t.scrollTop = t.scrollHeight;
 }
 function idz(o) {
-  const n = stan.krok + o; if (n < 0 || n > KROKI.length) return;
+  let n = stan.krok + o; if (n < 0) return; if (n > KROKI.length) n = 0;
   stan.krok = n; zapisz(); rysuj(); scrollTo(0, 0);
+  kluczPrzygotuj();
 }
 function info(t) { const e = ekran.querySelector('.pudlo .info'); if (e) e.textContent = t || ''; }
 
@@ -399,7 +463,7 @@ async function zapytaj(id, tekst) {
   stan.notatki[id] = ''; zapisz();
   const p = ekran.querySelector('textarea[data-pole="' + id + '"]'); if (p) { p.value = ''; dopasuj(p); }
   rysujWatek(id);
-  const tresc = PRZEDROSTEK + ' (Kasia z Mają, krok „' + k.nazwa + '”): ' + pyt + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica. Odpowiedź idzie do okna aplikacji.)';
+  const tresc = PRZEDROSTEK + ' (rodzic z Mają, ' + (k.strony ? nazwaStron(k).toLowerCase() + ' wydruku działu III, „' + k.nazwa + '”' : 'krok „' + k.nazwa + '”') + '): ' + pyt + '\n\n(Odpowiedz krótko, do 5 zdań, prostym językiem dla rodzica. Odpowiedź idzie do okna aplikacji.)';
   try {
     const r = await fetch('/api/zapytaj', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tresc }) });
     const j = await r.json().catch(() => ({}));
@@ -437,9 +501,11 @@ function sledz(id, x) {
   setTimeout(krok, 1500);
 }
 
-// ---------- Mikrofon (Soniox, jak w Kiro Android; koniec słowem „odbiór”) ----------
+// ---------- Mikrofon: Soniox na żywo, koniec słowem „odbiór”, stuknięciem albo ciszą ----------
+// Dźwięk idzie jako PCM 16 bit z modułu pcm-worklet.js (kopia z Przepytywanki), bo Safari na iPhonie i iPadzie nie nagrywa WebM.
+// Klucz tymczasowy: na laptopie z serwera aplikacji (Kiro Android i Łącznik z AI, a gdy milczą, główny klucz laptopa), w sieci
+// (iPhone Kasi, iPad Mai) z serwera Przepytywanki na laptopie przez Tailscale Funnel, z hasłem osoby z linku. Strona w sieci nie zna żadnego klucza.
 const M = { slucha: false, nr: 0 };
-const MOWA_TYPY = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
 const zloz = (t) => String(t || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 function slowoKonca(t, s) {
   const slowa = [...(s.zamknij || []).map(x => [zloz(x), 'zamknij']), ...(s.koniec || []).map(x => [zloz(x), 'wyslij'])].filter(([x]) => x).sort((a, b) => b[0].length - a[0].length);
@@ -452,55 +518,144 @@ function slowoKonca(t, s) {
   }
   return null;
 }
+// Hasło osoby i adres serwera są wspólne z Przepytywanką: ta sama domena (jackoludek.github.io), więc ta sama pamięć Safari.
+// Link od Jacka: …/matma-krok-po-kroku/#k=<hasło>. Hasło zostaje w adresie, bo ikona na ekranie początkowym ma osobną pamięć.
+const WWW = { api: 'https://laptop.tail886df3.ts.net:10000/przepytywanka', token: '' };
+try {
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  if (h.get('k')) localStorage.setItem('pz.token', h.get('k'));
+  if (h.get('api')) localStorage.setItem('pz.api', h.get('api'));
+  WWW.token = localStorage.getItem('pz.token') || '';
+  WWW.api = (localStorage.getItem('pz.api') || WWW.api).replace(/\/$/, '');
+} catch (e) { /* pamięć wyłączona: mikrofon tylko na laptopie */ }
+
+// ---------- Klucz mowy zawczasu (reguła mowa-na-telefonie-bez-laptopa, Jacek 15.12.2026) ----------
+// Tymczasowy klucz Soniox strona bierze w tle: gdy pokaże się pole z mikrofonem, przy zmianie kartki, po powrocie do okna, przy wejściu w pole
+// i przed wygaśnięciem (najwyżej 2 razy bez ruchu, bo limity kluczy są wspólne z innymi programami). Stuknięcie bierze ten klucz od razu.
+// Bez świeżego klucza na laptopie serwer daje Kiro Android 1 s, a potem łączy głównym kluczem laptopa; w sieci strona czeka na serwer.
+const K = { klucz: null, pobiera: null, zegar: 0, odswiezen: 0 };
+const swiezyKlucz = k => !!(k && Date.now() < k.waznyDo);
+function zCzasem(adres, opcje, ms) {
+  const ac = new AbortController(), z = setTimeout(() => ac.abort(), ms);
+  return fetch(adres, Object.assign({ signal: ac.signal, cache: 'no-store' }, opcje)).finally(() => clearTimeout(z));
+}
+async function kluczZSerwera(szybko) {
+  if (zKiro) {
+    const r = await zCzasem('/api/mowa/klucz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sekundy: 900, szybko }) }, 20000);
+    const k = await r.json().catch(() => ({}));
+    if (!r.ok || !k.klucz) throw new Error(k.blad || 'Dyktowanie stoi: rozpoznawanie mowy nie odpowiada.');
+    const w = Date.parse(k.wygasa);
+    k.waznyDo = (isFinite(w) ? Math.min(w, Date.now() + 900000) : Date.now() + 600000) - 60000;
+    return k;
+  }
+  if (!WWW.token) throw new Error('Mikrofon działa z linkiem od Jacka. Poproś go o link albo wpisz.');
+  let r;
+  try {
+    // „Proste” zapytanie (text/plain, hasło w adresie): bez zapytania wstępnego, więc bez straty czasu.
+    r = await zCzasem(WWW.api + '/api/klucz?k=' + encodeURIComponent(WWW.token), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ sekundy: 300, jednorazowy: true, maxSesjaSekundy: 300, silnik: 'soniox' }) }, szybko ? 6000 : 10000);
+  } catch (e) { throw new Error('Mikrofon stoi, bo komputer w domu nie odpowiada. Wpisz albo spróbuj za chwilę.'); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401) throw new Error('Ten link nie ma już dostępu. Poproś Jacka o nowy.');
+  if (r.status === 429) throw new Error('Mikrofon odpoczywa: za dużo prób w tej godzinie. Wpisz albo spróbuj później.');
+  if (r.status === 402) throw new Error('Mikrofon stoi: skończył się limit rozpoznawania mowy.');
+  if (!r.ok || typeof j.api_key !== 'string') throw new Error('Mikrofon stoi, bo komputer w domu nie odpowiada. Wpisz albo spróbuj za chwilę.');
+  return { klucz: j.api_key, adres: j.adres || 'wss://stt-rt.soniox.com/transcribe-websocket', konfiguracja: j.konfiguracja || {}, waznyDo: Date.now() + 270000 };
+}
+function kluczPobierz() {
+  if (swiezyKlucz(K.klucz) || K.pobiera || !(zKiro || WWW.token) || !ekran.querySelector('[data-akcja="mik"]')) return;
+  K.pobiera = kluczZSerwera(false).then(k => { if (!k.glowny) { K.klucz = k; kluczZaplanuj(); } }, () => { }).finally(() => { K.pobiera = null; });
+}
+function kluczZaplanuj() {
+  clearTimeout(K.zegar);
+  if (!K.klucz) return;
+  K.zegar = setTimeout(() => {
+    if (document.hidden || K.odswiezen >= 2) return;
+    K.odswiezen++; K.klucz = null; kluczPobierz();
+  }, Math.max(5000, K.klucz.waznyDo - Date.now()));
+}
+function kluczPrzygotuj() { K.odswiezen = 0; if (swiezyKlucz(K.klucz)) kluczZaplanuj(); else kluczPobierz(); }
+function kluczWez() {
+  const k = K.klucz; K.klucz = null; clearTimeout(K.zegar);
+  if (swiezyKlucz(k)) { setTimeout(kluczPobierz, 0); return Promise.resolve(Object.assign({}, k, { skad: 'zawczasu' })); }
+  const o = kluczZSerwera(true);
+  o.then(() => kluczPobierz(), () => kluczPobierz());
+  return o;
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) kluczPrzygotuj(); });
+ekran.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.pudlo textarea')) kluczPrzygotuj(); });
+
 async function mowaStart() {
   const pole = ekran.querySelector('.pudlo textarea');
   if (!pole || M.slucha) return;
+  zofiaCisza();
+  // Strona w sieci bez hasła: jedno zdanie, czego brakuje, bez pytania o zgodę na mikrofon.
+  if (!zKiro && !WWW.token) { info('Mikrofon działa z linkiem od Jacka. Poproś go o link albo wpisz.'); return; }
   const nr = ++M.nr;
   Object.assign(M, { slucha: true, pole, id: pole.dataset.pole, baza: pole.value.replace(/\s+$/, '') ? pole.value.replace(/\s+$/, '') + ' ' : '', gotowe: '', start: Date.now(), ostatnio: Date.now(), glos: false, slowa: { koniec: ['odbiór'], zamknij: ['bez odbioru'] }, cisza: 6 });
+  // Pomiar (ms od stuknięcia): klucz w ręku, połączenie otwarte, pierwsze słowo w polu; skąd klucz: zawczasu, czekam albo zapas.
+  M.pomiar = { klucz: null, skad: '', otwarte: null, pierwszy: null };
+  // Kontekst dźwięku w samym stuknięciu: Safari wpuszcza dźwięk tylko z kontekstu odblokowanego stuknięciem. Na iPhonie i iPadzie
+  // zostaje częstotliwość systemu (Safari nie łączy mikrofonu 48 kHz z kontekstem 16 kHz); Soniox dostaje ją w konfiguracji.
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let ac = null;
+  try { ac = ios ? new AC() : new AC({ sampleRate: 16000 }); } catch (e) { try { ac = new AC(); } catch (e2) { ac = null; } }
+  if (!ac || !ac.audioWorklet) { try { if (ac) ac.close(); } catch (e) { } M.slucha = false; info('Ta przeglądarka nie pozwala dyktować. Wpisz albo użyj mikrofonu na klawiaturze.'); return; }
+  M.ac = ac;
   pole.closest('.pudlo').classList.add('nagrywa');
   info('Słucham… Na końcu powiedz „odbiór”.');
-  let media;
-  try { media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-  catch (e) { if (nr === M.nr) mowaStop('Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
-  if (nr !== M.nr || !M.slucha) { media.getTracks().forEach(x => x.stop()); return; }
-  M.media = media;
-  try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(media).connect(an); M.poziom = { ac, an, buf: new Float32Array(an.fftSize) }; } catch (e) { M.poziom = null; }
   const kolejka = [];
   let ws = null;
+  M.wyslijPcm = (pcm) => { if (ws && ws.readyState === 1) ws.send(pcm); else if (!ws || ws.readyState === 0) { kolejka.push(pcm); if (kolejka.length > 600) kolejka.shift(); } };
+  // Klucz i połączenie ruszają od razu, równolegle z mikrofonem; nagranie czeka w kolejce, aż połączenie się otworzy.
+  kluczWez().then(k => {
+    if (nr !== M.nr || !M.slucha) return;
+    M.pomiar.klucz = Date.now() - M.start; M.pomiar.skad = k.skad || '';
+    if (k.slowaKonca && Array.isArray(k.slowaKonca.koniec)) M.slowa = k.slowaKonca;
+    if (Number(k.ciszaSekundy) >= 2) M.cisza = Number(k.ciszaSekundy);
+    const kf = k.konfiguracja || {};
+    const terminy = [...new Set([...((kf.context && kf.context.terms) || []), 'odbiór', 'bez odbioru'])].slice(0, 150);
+    const wProtokole = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(k.klucz);
+    ws = wProtokole ? new WebSocket(k.adres, ['soniox-api-key', k.klucz]) : new WebSocket(k.adres);
+    ws.binaryType = 'arraybuffer';
+    M.ws = ws;
+    ws.onopen = () => {
+      M.pomiar.otwarte = Date.now() - M.start;
+      const konf = Object.assign({}, kf, { model: kf.model || 'stt-rt-v5', audio_format: 'pcm_s16le', sample_rate: ac.sampleRate, num_channels: 1, language_hints: kf.language_hints || ['pl'], enable_endpoint_detection: true, context: Object.assign({}, kf.context || {}, { terms: terminy }) });
+      if (!wProtokole) konf.api_key = k.klucz;
+      ws.send(JSON.stringify(konf));
+      for (const x of kolejka.splice(0)) ws.send(x);
+    };
+    ws.onmessage = (e) => { if (nr === M.nr) mowaWiadomosc(e.data); };
+    ws.onclose = () => { if (nr === M.nr && M.slucha) mowaStop('Rozpoznawanie mowy się rozłączyło. Tekst zostaje.'); };
+  }, e => { if (nr === M.nr) mowaStop((e && e.message) || 'Dyktowanie stoi: brak połączenia z rozpoznawaniem mowy.'); });
+  let media;
+  try { media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+  catch (e) { if (nr === M.nr) mowaStop(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'Bez zgody na mikrofon nie da się dyktować. Włącz ją w ustawieniach przeglądarki.' : 'Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
+  if (nr !== M.nr || !M.slucha) { media.getTracks().forEach(x => x.stop()); return; }
+  M.media = media;
   try {
-    const typ = MOWA_TYPY.find(x => MediaRecorder.isTypeSupported(x));
-    M.rec = new MediaRecorder(media, typ ? { mimeType: typ } : undefined);
-    M.rec.ondataavailable = (e) => { if (!e.data || !e.data.size) return; if (ws && ws.readyState === 1) ws.send(e.data); else if (!ws || ws.readyState === 0) kolejka.push(e.data); };
-    M.rec.start(100);
-  } catch (e) { mowaStop('Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
+    await ac.audioWorklet.addModule('pcm-worklet.js');
+    if (nr !== M.nr || !M.slucha) return;
+    const zrodlo = ac.createMediaStreamSource(media);
+    const wezel = new AudioWorkletNode(ac, 'pz-pcm');
+    wezel.port.onmessage = (e) => { if (nr !== M.nr || !M.slucha) return; if (e.data.szczyt > 1500) { M.ostatnio = Date.now(); M.glos = true; } M.wyslijPcm(e.data.pcm); };
+    zrodlo.connect(wezel);
+    // Węzeł przez ciche wzmocnienie do wyjścia: WebKit liczy tylko węzły, które prowadzą do wyjścia.
+    const cicho = ac.createGain(); cicho.gain.value = 0; wezel.connect(cicho); cicho.connect(ac.destination);
+    Object.assign(M, { zrodlo, wezel });
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { if (nr === M.nr) mowaStop('Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
   M.zegar = setInterval(mowaPilnuj, 250);
-  let k;
-  try {
-    const r = await fetch('/api/mowa/klucz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sekundy: 900 }) });
-    k = await r.json();
-    if (!r.ok) throw new Error(k.blad || 'Dyktowanie stoi: rozpoznawanie mowy nie odpowiada.');
-  } catch (e) { if (nr === M.nr) mowaStop((e && e.message) || 'Dyktowanie stoi: brak połączenia z rozpoznawaniem mowy.'); return; }
-  if (nr !== M.nr || !M.slucha) return;
-  if (k.slowaKonca && Array.isArray(k.slowaKonca.koniec)) M.slowa = k.slowaKonca;
-  if (Number(k.ciszaSekundy) >= 2) M.cisza = Number(k.ciszaSekundy);
-  const wProtokole = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(k.klucz);
-  ws = wProtokole ? new WebSocket(k.adres, ['soniox-api-key', k.klucz]) : new WebSocket(k.adres);
-  M.ws = ws;
-  ws.onopen = () => { ws.send(JSON.stringify({ ...(k.konfiguracja || {}), ...(wProtokole ? {} : { api_key: k.klucz }) })); for (const x of kolejka.splice(0)) ws.send(x); };
-  ws.onmessage = (e) => { if (nr === M.nr) mowaWiadomosc(e.data); };
-  ws.onclose = () => { if (nr === M.nr && M.slucha) mowaStop('Rozpoznawanie mowy się rozłączyło. Tekst zostaje.'); };
 }
 function mowaPilnuj() {
   if (!M.slucha) return;
   const t = Date.now();
-  if (M.poziom) {
-    try { const { an, buf } = M.poziom; an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s = Math.max(s, Math.abs(buf[i])); if (s > 1500 / 32768) { M.ostatnio = t; M.glos = true; } } catch (e) { M.poziom = null; }
-  }
   if (t - M.start > 15 * 60000) return mowaStop('Dyktowanie skończyło się samo po 15 minutach.');
   if (!M.glos) { if (t - M.start > 20000) mowaStop('Nic nie słyszę, więc wyłączyłem mikrofon.'); return; }
   const zostalo = M.cisza * 1000 - (t - M.ostatnio);
   if (zostalo <= 0) return mowaStop('Koniec po ciszy. Tekst zostaje w polu.');
-  if (zostalo <= Math.min(5000, M.cisza * 500)) info('Cisza · skończę za ' + Math.ceil(zostalo / 1000) + ' s. Powiedz „odbiór”, żeby wysłać.');
+  if (zostalo <= Math.min(5000, M.cisza * 500)) info('Cisza · skończę za ' + Math.ceil(zostalo / 1000) + ' s. Powiedz „odbiór”, żeby skończyć.');
   else info('Słucham… Na końcu powiedz „odbiór”.');
 }
 function mowaWiadomosc(dane) {
@@ -514,7 +669,7 @@ function mowaWiadomosc(dane) {
     slowa = true;
     if (t.is_final) M.gotowe += x; else tym += x;
   }
-  if (slowa) { M.glos = true; M.ostatnio = Date.now(); }
+  if (slowa) { M.glos = true; M.ostatnio = Date.now(); if (M.pomiar && M.pomiar.pierwszy == null) M.pomiar.pierwszy = Date.now() - M.start; }
   const caly = (M.baza + (M.gotowe + tym).replace(/\s+/g, ' ').trim());
   if (koniec && M.gotowe.trim()) {
     const s = slowoKonca(M.baza + M.gotowe.replace(/\s+/g, ' ').trim(), M.slowa);
@@ -533,17 +688,56 @@ function mowaStop(zdanie, wyslij) {
   const bylo = M.slucha;
   M.slucha = false; M.nr++;
   clearInterval(M.zegar);
-  try { if (M.rec && M.rec.state !== 'inactive') M.rec.stop(); } catch (e) { }
   const ws = M.ws; M.ws = null;
   if (ws) { try { if (ws.readyState === 1) ws.send(''); } catch (e) { } setTimeout(() => { try { ws.close(); } catch (e) { } }, 800); }
+  try { if (M.zrodlo) M.zrodlo.disconnect(); } catch (e) { }
+  try { if (M.wezel) M.wezel.port.onmessage = null; } catch (e) { }
   if (M.media) M.media.getTracks().forEach(x => x.stop());
-  if (M.poziom) { try { M.poziom.ac.close(); } catch (e) { } }
-  Object.assign(M, { media: null, rec: null, poziom: null });
+  try { if (M.ac) M.ac.close(); } catch (e) { }
+  Object.assign(M, { media: null, zrodlo: null, wezel: null, ac: null });
   const pud = M.pole && M.pole.closest('.pudlo'); if (pud) pud.classList.remove('nagrywa');
   info(zdanie || '');
-  if (bylo && wyslij && M.pole && M.pole.isConnected) zapytaj(M.id, M.pole.value);
+  // „Odbiór” wysyła do Kiro tylko na laptopie; w sieci tekst zostaje w polu.
+  if (bylo && wyslij && zKiro && M.pole && M.pole.isConnected) zapytaj(M.id, M.pole.value);
 }
 
+// ---------- Zofia czyta Mai zdanie z kartki (reguła „Aplikacje dla dzieci”, Jacek 15.12.2026) ----------
+// Nagrania edge-tts (pl-PL-ZofiaNeural, tempo -4%) robi zrob-glos.cjs z glos-teksty.json: do Mai po imieniu, liczby słowami.
+// Kółko ▶ przy zdaniu czyta je, ❚❚ zatrzymuje. Mikrofon i Zofia nie grają naraz (na iPhonie otwarty mikrofon ścisza głos).
+const GRAJ = 'M8.5,5.5 L8.5,18.5 L19,12 Z'; // z puli Wzornika: środek ciężkości trójkąta w 12,12
+const PAUZA = 'M8,6 L9.5,6 A1,1 0 0 1 10.5,7 L10.5,17 A1,1 0 0 1 9.5,18 L8,18 A1,1 0 0 1 7,17 L7,7 A1,1 0 0 1 8,6 Z M14.5,6 L16,6 A1,1 0 0 1 17,7 L17,17 A1,1 0 0 1 16,18 L14.5,18 A1,1 0 0 1 13.5,17 L13.5,7 A1,1 0 0 1 14.5,6 Z';
+const Z = { spis: null, audio: null, gra: false };
+const zofiaZnak = d => '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path class="znak-pelny" d="' + d + '"/></svg>';
+const zofiaNapis = () => Z.gra ? 'Zatrzymaj Zofię' : 'Posłuchaj, Zofia czyta Mai';
+function zofiaGuzik(k) {
+  if (!Z.spis || !Z.spis[k.id]) return '';
+  return '<button class="wz-przycisk wz-kolko zofia" type="button" data-akcja="zofia" data-miernik-wyjatek="trójkąt stoi środkiem ciężkości (zv-znaki-na-srodku), masa atramentu zmierzona w 1–4×" aria-pressed="' + Z.gra + '" aria-label="' + zofiaNapis() + '" data-dymek="' + zofiaNapis() + '">' + zofiaZnak(Z.gra ? PAUZA : GRAJ) + '</button>';
+}
+function pokazZofie() {
+  const karta = ekran.querySelector('.zdanie');
+  if (!karta || stan.krok === 0) return;
+  const b = karta.querySelector('[data-akcja="zofia"]');
+  if (!b) { const nowy = zofiaGuzik(krokTeraz()); if (nowy) karta.insertAdjacentHTML('beforeend', nowy); return; }
+  b.setAttribute('aria-pressed', String(Z.gra)); b.setAttribute('aria-label', zofiaNapis()); b.dataset.dymek = zofiaNapis();
+  b.innerHTML = zofiaZnak(Z.gra ? PAUZA : GRAJ);
+}
+function zofia() {
+  if (Z.gra) return zofiaCisza();
+  const plik = Z.spis && stan.krok > 0 && Z.spis[krokTeraz().id];
+  if (!plik) return;
+  if (M.slucha) mowaStop('');
+  if (!Z.audio) {
+    Z.audio = new Audio(); Z.audio.preload = 'auto';
+    const koniec = () => { if (Z.gra) { Z.gra = false; pokazZofie(); } };
+    Z.audio.addEventListener('ended', koniec); Z.audio.addEventListener('error', koniec);
+  }
+  Z.audio.src = 'glos/' + plik;
+  Z.gra = true; pokazZofie();
+  const p = Z.audio.play();
+  if (p && p.catch) p.catch(() => { Z.gra = false; pokazZofie(); });
+}
+function zofiaCisza() { if (Z.audio && !Z.audio.paused) Z.audio.pause(); if (Z.gra) { Z.gra = false; pokazZofie(); } }
+fetch('glos/spis.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(j => { if (j) { Z.spis = j; pokazZofie(); } }).catch(() => { });
 // ---------- Wysłanie notatek na końcu ----------
 async function wyslij(b) {
   const tekst = notatki();
@@ -561,6 +755,10 @@ ekran.addEventListener('click', e => {
   const b = e.target.closest('[data-akcja]'); if (!b) return;
   const a = b.dataset.akcja;
   if (a === 'dalej') idz(1);
+  else if (a === 'spis') idz(-stan.krok);
+  else if (a === 'idz') idz(parseInt(b.dataset.krok, 10) - stan.krok);
+  else if (a === 'powieksz') powieksz(parseInt(b.dataset.nr, 10));
+  else if (a === 'odpowiedzi') przelacz(parseInt(b.dataset.nr, 10));
   else if (a === 'cofnij') idz(-1);
   else if (a === 'wyslij') wyslij(b);
   else if (a === 'rozwin') {
@@ -584,6 +782,7 @@ ekran.addEventListener('click', e => {
     const c = b.nextElementSibling; if (c) c.hidden = !otw;
   }
   else if (a === 'mik') { if (M.slucha) mowaStop(''); else mowaStart(); }
+  else if (a === 'zofia') zofia();
   else if (a === 'zapytaj') { if (M.slucha) mowaStop(''); const p = ekran.querySelector('.pudlo textarea'); if (p) zapytaj(p.dataset.pole, p.value); }
 });
 ekran.addEventListener('input', e => {
@@ -602,7 +801,7 @@ ekran.addEventListener('keydown', e => {
   if (zKiro && t.matches && t.matches('.pudlo textarea') && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (M.slucha) mowaStop(''); zapytaj(t.dataset.pole, t.value); }
 });
 document.addEventListener('keydown', e => {
-  if (e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('textarea'))) return;
+  if (e.altKey || e.ctrlKey || e.metaKey || (e.target.closest && e.target.closest('textarea')) || document.querySelector('.lupa')) return;
   if (e.key === 'ArrowRight') idz(1); else if (e.key === 'ArrowLeft') idz(-1);
 });
 addEventListener('resize', () => { const t = ekran.querySelector('textarea'); if (t) dopasuj(t); });
@@ -734,6 +933,8 @@ rysuj();
       for (const [id, lista] of Object.entries(stan.watek)) for (const x of lista) if (x.stan === 'czeka') sledz(id, x);
     }
   } catch (e) { /* strona w sieci: bez Kiro */ }
+  // Klucz mowy zawczasu: na laptopie przez serwer aplikacji, w sieci przez serwer Przepytywanki (gdy jest hasło z linku).
+  kluczPrzygotuj();
 })();
 </script>
 </body>

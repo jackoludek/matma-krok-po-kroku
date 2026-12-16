@@ -107,6 +107,8 @@ function wynik(n) {
 let s; try { s = JSON.parse(localStorage.getItem(KLUCZ) || 'null') || {}; } catch (e) { s = {}; }
 const napraw = () => { s.oc = s.oc || {}; s.temat = s.temat || {}; s.tryb = s.tryb || {}; s.kiro = s.kiro || {}; if (s.wybor && !D3.K[s.wybor]) s.wybor = null; };
 napraw();
+// Z kartek z pomocą: ?grupa=C otwiera od razu tę klasówkę.
+{ const g = new URLSearchParams(location.search).get('grupa'); if (g && D3.K[g]) s.wybor = g; }
 const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(s)); } catch (e) { } };
 const ekranEl = document.getElementById('ekran');
 const przycisk = (a, t, p) => '<button class="wz-przycisk' + (p ? ' wz-pelny' : '') + '" type="button" data-a="' + a + '"><span class="t">' + t + '</span></button>';
