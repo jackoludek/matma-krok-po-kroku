@@ -502,9 +502,9 @@ function sledz(id, x) {
 }
 
 // ---------- Mikrofon: Soniox na żywo, koniec słowem „odbiór”, stuknięciem albo ciszą ----------
-// Dźwięk idzie jako PCM 16 bit z modułu pcm-worklet.js (kopia z Przepytywanki), bo Safari na iPhonie i iPadzie nie nagrywa WebM.
-// Klucz tymczasowy: na laptopie z serwera aplikacji (Kiro Android i Łącznik z AI, a gdy milczą, główny klucz laptopa), w sieci
-// (iPhone Kasi, iPad Mai) z serwera Przepytywanki na laptopie przez Tailscale Funnel, z hasłem osoby z linku. Strona w sieci nie zna żadnego klucza.
+// Dźwięk idzie jako PCM 16 bit co 50 ms z modułu pcm-worklet.js (ten sam co w Gegrze i Hiście Mai), bo Safari na iPhonie i iPadzie nie nagrywa WebM.
+// Klucz: na laptopie tymczasowy z serwera aplikacji (Kiro Android i Łącznik z AI, a gdy milczą, główny klucz laptopa). W sieci (iPhone Kasi,
+// iPad Mai) klucz leży na urządzeniu, tak samo jak w Gegrze i Hiście Mai: wchodzi raz z linku, a strona w sieci nie ma żadnego klucza.
 const M = { slucha: false, nr: 0 };
 const zloz = (t) => String(t || '').toLowerCase().replace(/ł/g, 'l').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 function slowoKonca(t, s) {
@@ -518,21 +518,48 @@ function slowoKonca(t, s) {
   }
   return null;
 }
-// Hasło osoby i adres serwera są wspólne z Przepytywanką: ta sama domena (jackoludek.github.io), więc ta sama pamięć Safari.
-// Link od Jacka: …/matma-krok-po-kroku/#k=<hasło>. Hasło zostaje w adresie, bo ikona na ekranie początkowym ma osobną pamięć.
-const WWW = { api: 'https://laptop.tail886df3.ts.net:10000/przepytywanka', token: '' };
-try {
-  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
-  if (h.get('k')) localStorage.setItem('pz.token', h.get('k'));
-  if (h.get('api')) localStorage.setItem('pz.api', h.get('api'));
-  WWW.token = localStorage.getItem('pz.token') || '';
-  WWW.api = (localStorage.getItem('pz.api') || WWW.api).replace(/\/$/, '');
-} catch (e) { /* pamięć wyłączona: mikrofon tylko na laptopie */ }
-
-// ---------- Klucz mowy zawczasu (reguła mowa-na-telefonie-bez-laptopa, Jacek 15.12.2026) ----------
+// ---------- Klucz na urządzeniu (strona w sieci; wzór i pamięć wspólne z Gegrą i Histą Mai) ----------
+// Ta sama domena jackoludek.github.io, więc ta sama pamięć Safari: urządzenie, które dostało link na stronie Gegry, mówi też tutaj.
+// Link …#r=<hasło>: hasło rodziny, którym strona odszyfrowuje paczkę Gegry (rodzina.bin, AES-GCM, PBKDF2) z kluczem Soniox.
+// Link …#klucz=<klucz>: sam klucz. Strona zapamiętuje go na urządzeniu i od razu zdejmuje z adresu. Klucz z paczki ma pierwszeństwo, jak u Gegry.
+const KLUCZ_LS = 'hista.soniox', RODZ_LS = 'hista.rodzina';
+const RODZINA = 'https://jackoludek.github.io/historia-mai/rodzina.bin';
+const BEZ_LINKU = 'Do mówienia to urządzenie potrzebuje linku od Jacka. Otwórz go tu raz, a potem mów. Na razie wpisz.';
+const dobryKlucz = k => /^[A-Za-z0-9._~-]{20,400}$/.test(String(k || ''));
+const czytaj = n => { try { return localStorage.getItem(n) || ''; } catch (e) { return ''; } };
+let Rk = null;
+function kluczZLinku() {
+  const k = location.hash.match(/klucz=([A-Za-z0-9._~-]{20,400})/), r = location.hash.match(/[#&]r=([A-Za-z0-9_-]{16,64})/);
+  if (!k && !r) return;
+  try { if (k) localStorage.setItem(KLUCZ_LS, k[1]); if (r) localStorage.setItem(RODZ_LS, r[1]); } catch (e) { }
+  history.replaceState(null, '', location.pathname + location.search);
+  Rk = null; kluczRodziny();
+}
+// Klucz z paczki rodziny: odszyfrowany raz (ok. 0,5 s), potem trzymany w pamięci strony.
+function kluczRodziny() {
+  if (Rk) return Rk;
+  const h = czytaj(RODZ_LS);
+  if (!h || !window.crypto || !crypto.subtle) return Promise.resolve('');
+  Rk = (async () => {
+    try {
+      const b = new Uint8Array(await (await fetch(RODZINA, { cache: 'no-cache' })).arrayBuffer());
+      if (String.fromCharCode(b[0], b[1], b[2]) !== 'HS1') return '';
+      const baza = await crypto.subtle.importKey('raw', new TextEncoder().encode(h), 'PBKDF2', false, ['deriveKey']);
+      const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b.slice(3, 19), iterations: 200000, hash: 'SHA-256' }, baza, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      const j = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(19, 31) }, k, b.slice(31))));
+      return dobryKlucz(j.soniox) ? j.soniox : '';
+    } catch (e) { return ''; }
+  })();
+  Rk.then(k => { if (!k) Rk = null; });
+  return Rk;
+}
+async function kluczUrzadzenia() { const z = await kluczRodziny(); if (z) return z; const k = czytaj(KLUCZ_LS); return dobryKlucz(k) ? k : ''; }
+const maLink = () => !!czytaj(RODZ_LS) || dobryKlucz(czytaj(KLUCZ_LS));
+kluczZLinku(); addEventListener('hashchange', kluczZLinku);
+// ---------- Klucz mowy zawczasu na laptopie (reguła mowa-na-telefonie-bez-laptopa, Jacek 15.12.2026) ----------
 // Tymczasowy klucz Soniox strona bierze w tle: gdy pokaże się pole z mikrofonem, przy zmianie kartki, po powrocie do okna, przy wejściu w pole
 // i przed wygaśnięciem (najwyżej 2 razy bez ruchu, bo limity kluczy są wspólne z innymi programami). Stuknięcie bierze ten klucz od razu.
-// Bez świeżego klucza na laptopie serwer daje Kiro Android 1 s, a potem łączy głównym kluczem laptopa; w sieci strona czeka na serwer.
+// Bez świeżego klucza serwer daje Kiro Android 1 s, a potem łączy głównym kluczem laptopa. W sieci klucz jest na urządzeniu, więc nic się nie pobiera.
 const K = { klucz: null, pobiera: null, zegar: 0, odswiezen: 0 };
 const swiezyKlucz = k => !!(k && Date.now() < k.waznyDo);
 function zCzasem(adres, opcje, ms) {
@@ -540,29 +567,20 @@ function zCzasem(adres, opcje, ms) {
   return fetch(adres, Object.assign({ signal: ac.signal, cache: 'no-store' }, opcje)).finally(() => clearTimeout(z));
 }
 async function kluczZSerwera(szybko) {
-  if (zKiro) {
-    const r = await zCzasem('/api/mowa/klucz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sekundy: 900, szybko }) }, 20000);
-    const k = await r.json().catch(() => ({}));
-    if (!r.ok || !k.klucz) throw new Error(k.blad || 'Dyktowanie stoi: rozpoznawanie mowy nie odpowiada.');
-    const w = Date.parse(k.wygasa);
-    k.waznyDo = (isFinite(w) ? Math.min(w, Date.now() + 900000) : Date.now() + 600000) - 60000;
-    return k;
+  if (!zKiro) {
+    const k = await kluczUrzadzenia();
+    if (!k) throw new Error(maLink() ? 'Ten link nie otwiera mówienia. Poproś Jacka o nowy albo wpisz.' : BEZ_LINKU);
+    return { klucz: k, adres: 'wss://stt-rt.soniox.com/transcribe-websocket', konfiguracja: { model: 'stt-rt-v5' }, glowny: true, skad: 'urzadzenie', waznyDo: Infinity };
   }
-  if (!WWW.token) throw new Error('Mikrofon działa z linkiem od Jacka. Poproś go o link albo wpisz.');
-  let r;
-  try {
-    // „Proste” zapytanie (text/plain, hasło w adresie): bez zapytania wstępnego, więc bez straty czasu.
-    r = await zCzasem(WWW.api + '/api/klucz?k=' + encodeURIComponent(WWW.token), { method: 'POST', headers: { 'content-type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ sekundy: 300, jednorazowy: true, maxSesjaSekundy: 300, silnik: 'soniox' }) }, szybko ? 6000 : 10000);
-  } catch (e) { throw new Error('Mikrofon stoi, bo komputer w domu nie odpowiada. Wpisz albo spróbuj za chwilę.'); }
-  const j = await r.json().catch(() => ({}));
-  if (r.status === 401) throw new Error('Ten link nie ma już dostępu. Poproś Jacka o nowy.');
-  if (r.status === 429) throw new Error('Mikrofon odpoczywa: za dużo prób w tej godzinie. Wpisz albo spróbuj później.');
-  if (r.status === 402) throw new Error('Mikrofon stoi: skończył się limit rozpoznawania mowy.');
-  if (!r.ok || typeof j.api_key !== 'string') throw new Error('Mikrofon stoi, bo komputer w domu nie odpowiada. Wpisz albo spróbuj za chwilę.');
-  return { klucz: j.api_key, adres: j.adres || 'wss://stt-rt.soniox.com/transcribe-websocket', konfiguracja: j.konfiguracja || {}, waznyDo: Date.now() + 270000 };
+  const r = await zCzasem('/api/mowa/klucz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sekundy: 900, szybko }) }, 20000);
+  const k = await r.json().catch(() => ({}));
+  if (!r.ok || !k.klucz) throw new Error(k.blad || 'Dyktowanie stoi: rozpoznawanie mowy nie odpowiada.');
+  const w = Date.parse(k.wygasa);
+  k.waznyDo = (isFinite(w) ? Math.min(w, Date.now() + 900000) : Date.now() + 600000) - 60000;
+  return k;
 }
 function kluczPobierz() {
-  if (swiezyKlucz(K.klucz) || K.pobiera || !(zKiro || WWW.token) || !ekran.querySelector('[data-akcja="mik"]')) return;
+  if (!zKiro || swiezyKlucz(K.klucz) || K.pobiera || !ekran.querySelector('[data-akcja="mik"]')) return;
   K.pobiera = kluczZSerwera(false).then(k => { if (!k.glowny) { K.klucz = k; kluczZaplanuj(); } }, () => { }).finally(() => { K.pobiera = null; });
 }
 function kluczZaplanuj() {
@@ -573,7 +591,7 @@ function kluczZaplanuj() {
     K.odswiezen++; K.klucz = null; kluczPobierz();
   }, Math.max(5000, K.klucz.waznyDo - Date.now()));
 }
-function kluczPrzygotuj() { K.odswiezen = 0; if (swiezyKlucz(K.klucz)) kluczZaplanuj(); else kluczPobierz(); }
+function kluczPrzygotuj() { if (!zKiro) { kluczRodziny(); return; } K.odswiezen = 0; if (swiezyKlucz(K.klucz)) kluczZaplanuj(); else kluczPobierz(); }
 function kluczWez() {
   const k = K.klucz; K.klucz = null; clearTimeout(K.zegar);
   if (swiezyKlucz(k)) { setTimeout(kluczPobierz, 0); return Promise.resolve(Object.assign({}, k, { skad: 'zawczasu' })); }
@@ -583,13 +601,12 @@ function kluczWez() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) kluczPrzygotuj(); });
 ekran.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('.pudlo textarea')) kluczPrzygotuj(); });
-
 async function mowaStart() {
   const pole = ekran.querySelector('.pudlo textarea');
   if (!pole || M.slucha) return;
   zofiaCisza();
-  // Strona w sieci bez hasła: jedno zdanie, czego brakuje, bez pytania o zgodę na mikrofon.
-  if (!zKiro && !WWW.token) { info('Mikrofon działa z linkiem od Jacka. Poproś go o link albo wpisz.'); return; }
+  // Strona w sieci bez linku: jedno zdanie, czego brakuje, bez pytania o zgodę na mikrofon.
+  if (!zKiro && !maLink()) { info(BEZ_LINKU); return; }
   const nr = ++M.nr;
   Object.assign(M, { slucha: true, pole, id: pole.dataset.pole, baza: pole.value.replace(/\s+$/, '') ? pole.value.replace(/\s+$/, '') + ' ' : '', gotowe: '', start: Date.now(), ostatnio: Date.now(), glos: false, slowa: { koniec: ['odbiór'], zamknij: ['bez odbioru'] }, cisza: 6 });
   // Pomiar (ms od stuknięcia): klucz w ręku, połączenie otwarte, pierwsze słowo w polu; skąd klucz: zawczasu, czekam albo zapas.
@@ -638,7 +655,7 @@ async function mowaStart() {
     await ac.audioWorklet.addModule('pcm-worklet.js');
     if (nr !== M.nr || !M.slucha) return;
     const zrodlo = ac.createMediaStreamSource(media);
-    const wezel = new AudioWorkletNode(ac, 'pz-pcm');
+    const wezel = new AudioWorkletNode(ac, 'hs-pcm');
     wezel.port.onmessage = (e) => { if (nr !== M.nr || !M.slucha) return; if (e.data.szczyt > 1500) { M.ostatnio = Date.now(); M.glos = true; } M.wyslijPcm(e.data.pcm); };
     zrodlo.connect(wezel);
     // Węzeł przez ciche wzmocnienie do wyjścia: WebKit liczy tylko węzły, które prowadzą do wyjścia.
@@ -933,7 +950,7 @@ rysuj();
       for (const [id, lista] of Object.entries(stan.watek)) for (const x of lista) if (x.stan === 'czeka') sledz(id, x);
     }
   } catch (e) { /* strona w sieci: bez Kiro */ }
-  // Klucz mowy zawczasu: na laptopie przez serwer aplikacji, w sieci przez serwer Przepytywanki (gdy jest hasło z linku).
+  // Klucz mowy zawczasu: na laptopie przez serwer aplikacji, w sieci klucz z paczki rodziny odszyfrowany od razu.
   kluczPrzygotuj();
 })();
 </script>

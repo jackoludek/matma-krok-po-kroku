@@ -1,7 +1,7 @@
-// Moduł dźwięku Przepytywanki (AudioWorklet): próbki mikrofonu jako PCM 16 bit co 100 ms, z szumem ±1 w miejscu cyfrowej ciszy
-// (Soniox milknie na samych zerach) i szczytem głośności porcji. Osobny plik, bo Safari na iPhonie nie ładuje modułu z adresu blob:.
-class PzPcm extends AudioWorkletProcessor {
-  constructor() { super(); this.n = Math.round(sampleRate / 10); this.buf = new Int16Array(this.n); this.i = 0; this.szczyt = 0; }
+// Moduł dźwięku schematu (AudioWorklet): próbki mikrofonu jako PCM 16 bit co 50 ms, z szumem ±1 w miejscu cyfrowej ciszy
+// (Soniox milknie na samych zerach) i szczytem głośności porcji. Osobny plik, bo Safari na iPadzie nie ładuje modułu z adresu blob: (wzór: Przepytywanka).
+class HsPcm extends AudioWorkletProcessor {
+  constructor() { super(); this.n = Math.round(sampleRate / 20); this.buf = new Int16Array(this.n); this.i = 0; this.szczyt = 0; }
   process(wej) {
     const k = wej[0] && wej[0][0];
     if (!k) return true;
@@ -16,4 +16,4 @@ class PzPcm extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('pz-pcm', PzPcm);
+registerProcessor('hs-pcm', HsPcm);
