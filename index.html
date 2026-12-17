@@ -520,10 +520,14 @@ function slowoKonca(t, s) {
 }
 // ---------- Klucz na urządzeniu (strona w sieci; wzór i pamięć wspólne z Gegrą i Histą Mai) ----------
 // Ta sama domena jackoludek.github.io, więc ta sama pamięć Safari: urządzenie, które dostało link na stronie Gegry, mówi też tutaj.
-// Link …#r=<hasło>: hasło rodziny, którym strona odszyfrowuje paczkę Gegry (rodzina.bin, AES-GCM, PBKDF2) z kluczem Soniox.
-// Link …#klucz=<klucz>: sam klucz. Strona zapamiętuje go na urządzeniu i od razu zdejmuje z adresu. Klucz z paczki ma pierwszeństwo, jak u Gegry.
-const KLUCZ_LS = 'hista.soniox', RODZ_LS = 'hista.rodzina';
-const RODZINA = 'https://jackoludek.github.io/historia-mai/rodzina.bin';
+// Link …#r=<hasło>: hasło rodziny (to samo co u Gegry), którym strona odszyfrowuje własną paczkę rodzina.bin (AES-GCM, PBKDF2; robi ją
+// zrob-rodzine.cjs) z kluczem Soniox i kluczem Google. Google to zapas: gdy Soniox odmówi (402, brak środków), mikrofon przechodzi na Google
+// po cichu, z tym, co już nagrał (Kierownik, 17.12.2026). Link …#klucz=<klucz>: sam klucz Soniox, bez zapasu.
+// Strona zapamiętuje hasło albo klucz na urządzeniu i od razu zdejmuje je z adresu. Klucz z paczki ma pierwszeństwo, jak u Gegry.
+const KLUCZ_LS = 'hista.soniox', RODZ_LS = 'hista.rodzina', SONIOX_NIE_LS = 'matma.sonioxNie';
+const RODZINA = 'rodzina.bin';
+const SONIOX_ADRES = 'wss://stt-rt.soniox.com/transcribe-websocket';
+const GOOGLE_ADRES = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
 const BEZ_LINKU = 'Do mówienia to urządzenie potrzebuje linku od Jacka. Otwórz go tu raz, a potem mów. Na razie wpisz.';
 const dobryKlucz = k => /^[A-Za-z0-9._~-]{20,400}$/.test(String(k || ''));
 const czytaj = n => { try { return localStorage.getItem(n) || ''; } catch (e) { return ''; } };
@@ -535,26 +539,35 @@ function kluczZLinku() {
   history.replaceState(null, '', location.pathname + location.search);
   Rk = null; kluczRodziny();
 }
-// Klucz z paczki rodziny: odszyfrowany raz (ok. 0,5 s), potem trzymany w pamięci strony.
+// Klucze z paczki rodziny ({ soniox, gemini }): odszyfrowane raz (ok. 0,5 s), potem trzymane w pamięci strony.
 function kluczRodziny() {
   if (Rk) return Rk;
   const h = czytaj(RODZ_LS);
-  if (!h || !window.crypto || !crypto.subtle) return Promise.resolve('');
+  if (!h || !window.crypto || !crypto.subtle) return Promise.resolve(null);
   Rk = (async () => {
     try {
       const b = new Uint8Array(await (await fetch(RODZINA, { cache: 'no-cache' })).arrayBuffer());
-      if (String.fromCharCode(b[0], b[1], b[2]) !== 'HS1') return '';
+      if (String.fromCharCode(b[0], b[1], b[2]) !== 'HS1') return null;
       const baza = await crypto.subtle.importKey('raw', new TextEncoder().encode(h), 'PBKDF2', false, ['deriveKey']);
       const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b.slice(3, 19), iterations: 200000, hash: 'SHA-256' }, baza, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
       const j = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(19, 31) }, k, b.slice(31))));
-      return dobryKlucz(j.soniox) ? j.soniox : '';
-    } catch (e) { return ''; }
+      const z = { soniox: dobryKlucz(j.soniox) ? j.soniox : '', gemini: dobryKlucz(j.gemini) ? j.gemini : '' };
+      return z.soniox || z.gemini ? z : null;
+    } catch (e) { return null; }
   })();
   Rk.then(k => { if (!k) Rk = null; });
   return Rk;
 }
-async function kluczUrzadzenia() { const z = await kluczRodziny(); if (z) return z; const k = czytaj(KLUCZ_LS); return dobryKlucz(k) ? k : ''; }
+// { soniox, gemini } z paczki, a bez niej sam klucz Soniox z linku #klucz=; null, gdy urządzenie nie ma żadnego.
+async function kluczUrzadzenia() {
+  const z = await kluczRodziny();
+  if (z && z.soniox) return z;
+  const k = czytaj(KLUCZ_LS);
+  if (dobryKlucz(k)) return { soniox: k, gemini: (z && z.gemini) || '' };
+  return z;
+}
 const maLink = () => !!czytaj(RODZ_LS) || dobryKlucz(czytaj(KLUCZ_LS));
+const kluczGoogle = g => ({ klucz: g, adres: GOOGLE_ADRES + '?key=' + encodeURIComponent(g), silnik: 'google', glowny: true, skad: 'urzadzenie', waznyDo: Infinity });
 kluczZLinku(); addEventListener('hashchange', kluczZLinku);
 // ---------- Klucz mowy zawczasu na laptopie (reguła mowa-na-telefonie-bez-laptopa, Jacek 15.12.2026) ----------
 // Tymczasowy klucz Soniox strona bierze w tle: gdy pokaże się pole z mikrofonem, przy zmianie kartki, po powrocie do okna, przy wejściu w pole
@@ -568,9 +581,12 @@ function zCzasem(adres, opcje, ms) {
 }
 async function kluczZSerwera(szybko) {
   if (!zKiro) {
-    const k = await kluczUrzadzenia();
-    if (!k) throw new Error(maLink() ? 'Ten link nie otwiera mówienia. Poproś Jacka o nowy albo wpisz.' : BEZ_LINKU);
-    return { klucz: k, adres: 'wss://stt-rt.soniox.com/transcribe-websocket', konfiguracja: { model: 'stt-rt-v5' }, glowny: true, skad: 'urzadzenie', waznyDo: Infinity };
+    const z = await kluczUrzadzenia();
+    if (!z) throw new Error(maLink() ? 'Ten link nie otwiera mówienia. Poproś Jacka o nowy albo wpisz.' : BEZ_LINKU);
+    const google = z.gemini ? kluczGoogle(z.gemini) : null;
+    // Soniox odmówił niedawno (402): przez pół godziny od razu Google, bez straty czasu na odmowę. Potem znowu najpierw Soniox.
+    if (google && (!z.soniox || Date.now() < Number(czytaj(SONIOX_NIE_LS) || 0))) return google;
+    return { klucz: z.soniox, adres: SONIOX_ADRES, konfiguracja: { model: 'stt-rt-v5' }, silnik: 'soniox', glowny: true, skad: 'urzadzenie', waznyDo: Infinity, zapas: google };
   }
   const r = await zCzasem('/api/mowa/klucz', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sekundy: 900, szybko }) }, 20000);
   const k = await r.json().catch(() => ({}));
@@ -621,30 +637,14 @@ async function mowaStart() {
   M.ac = ac;
   pole.closest('.pudlo').classList.add('nagrywa');
   info('Słucham… Na końcu powiedz „odbiór”.');
-  const kolejka = [];
-  let ws = null;
-  M.wyslijPcm = (pcm) => { if (ws && ws.readyState === 1) ws.send(pcm); else if (!ws || ws.readyState === 0) { kolejka.push(pcm); if (kolejka.length > 600) kolejka.shift(); } };
+  Object.assign(M, { kolejka: [], nagranie: [], ws: null, gotowy: false, podglad: '', zapas: null });
   // Klucz i połączenie ruszają od razu, równolegle z mikrofonem; nagranie czeka w kolejce, aż połączenie się otworzy.
   kluczWez().then(k => {
     if (nr !== M.nr || !M.slucha) return;
     M.pomiar.klucz = Date.now() - M.start; M.pomiar.skad = k.skad || '';
     if (k.slowaKonca && Array.isArray(k.slowaKonca.koniec)) M.slowa = k.slowaKonca;
     if (Number(k.ciszaSekundy) >= 2) M.cisza = Number(k.ciszaSekundy);
-    const kf = k.konfiguracja || {};
-    const terminy = [...new Set([...((kf.context && kf.context.terms) || []), 'odbiór', 'bez odbioru'])].slice(0, 150);
-    const wProtokole = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(k.klucz);
-    ws = wProtokole ? new WebSocket(k.adres, ['soniox-api-key', k.klucz]) : new WebSocket(k.adres);
-    ws.binaryType = 'arraybuffer';
-    M.ws = ws;
-    ws.onopen = () => {
-      M.pomiar.otwarte = Date.now() - M.start;
-      const konf = Object.assign({}, kf, { model: kf.model || 'stt-rt-v5', audio_format: 'pcm_s16le', sample_rate: ac.sampleRate, num_channels: 1, language_hints: kf.language_hints || ['pl'], enable_endpoint_detection: true, context: Object.assign({}, kf.context || {}, { terms: terminy }) });
-      if (!wProtokole) konf.api_key = k.klucz;
-      ws.send(JSON.stringify(konf));
-      for (const x of kolejka.splice(0)) ws.send(x);
-    };
-    ws.onmessage = (e) => { if (nr === M.nr) mowaWiadomosc(e.data); };
-    ws.onclose = () => { if (nr === M.nr && M.slucha) mowaStop('Rozpoznawanie mowy się rozłączyło. Tekst zostaje.'); };
+    polaczMowe(nr, k);
   }, e => { if (nr === M.nr) mowaStop((e && e.message) || 'Dyktowanie stoi: brak połączenia z rozpoznawaniem mowy.'); });
   let media;
   try { media = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
@@ -656,7 +656,7 @@ async function mowaStart() {
     if (nr !== M.nr || !M.slucha) return;
     const zrodlo = ac.createMediaStreamSource(media);
     const wezel = new AudioWorkletNode(ac, 'hs-pcm');
-    wezel.port.onmessage = (e) => { if (nr !== M.nr || !M.slucha) return; if (e.data.szczyt > 1500) { M.ostatnio = Date.now(); M.glos = true; } M.wyslijPcm(e.data.pcm); };
+    wezel.port.onmessage = (e) => { if (nr !== M.nr || !M.slucha) return; if (e.data.szczyt > 1500) { M.ostatnio = Date.now(); M.glos = true; } wyslijPcm(e.data.pcm); };
     zrodlo.connect(wezel);
     // Węzeł przez ciche wzmocnienie do wyjścia: WebKit liczy tylko węzły, które prowadzą do wyjścia.
     const cicho = ac.createGain(); cicho.gain.value = 0; wezel.connect(cicho); cicho.connect(ac.destination);
@@ -664,6 +664,75 @@ async function mowaStart() {
     if (ac.state === 'suspended') ac.resume();
   } catch (e) { if (nr === M.nr) mowaStop('Mikrofon się nie włączył. Spróbuj jeszcze raz.'); return; }
   M.zegar = setInterval(mowaPilnuj, 250);
+}
+// Porcja PCM (50 ms): do otwartego połączenia, a do tego czasu do kolejki. Ostatnie 30 s zostaje w nagraniu na przejście na zapas.
+function wyslijPcm(pcm) {
+  M.nagranie.push(pcm); if (M.nagranie.length > 600) M.nagranie.shift();
+  const ws = M.ws;
+  if (ws && ws.readyState === 1 && M.gotowy) wyslijDo(ws, pcm);
+  else { M.kolejka.push(pcm); if (M.kolejka.length > 600) M.kolejka.shift(); }
+}
+function wyslijDo(ws, pcm) {
+  if (M.silnik !== 'google') return ws.send(pcm);
+  const u = new Uint8Array(pcm); let s = '';
+  for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  ws.send(JSON.stringify({ realtimeInput: { audio: { data: btoa(s), mimeType: 'audio/pcm;rate=' + M.ac.sampleRate } } }));
+}
+// Soniox i Parakeet mówią protokołem Soniox (konfiguracja, potem surowe PCM). Google (Gemini Transcribe Live 1, klucz główny w adresie):
+// najpierw „setup” i czekanie na „setupComplete”, potem PCM w base64; Google sam zmienia częstotliwość z typu „audio/pcm;rate=…”.
+function polaczMowe(nr, k) {
+  const ac = M.ac;
+  M.silnik = k.silnik || 'soniox'; M.pomiar.silnik = M.silnik; M.zapas = k.zapas || null; M.gotowy = false;
+  const kf = k.konfiguracja || {};
+  const terminy = [...new Set([...((kf.context && kf.context.terms) || []), 'odbiór', 'bez odbioru'])].slice(0, 150);
+  const gotowe = (ws) => { M.gotowy = true; if (M.pomiar.otwarte == null) M.pomiar.otwarte = Date.now() - M.start; for (const x of M.kolejka.splice(0)) wyslijDo(ws, x); };
+  let ws;
+  if (M.silnik === 'google') {
+    try { ws = new WebSocket(k.adres); } catch (e) { return mowaStop('Nie łączę się z rozpoznawaniem mowy. Wpisz albo spróbuj za chwilę.'); }
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => ws.send(JSON.stringify({ setup: { model: 'models/gemini-transcribe-live-1', generationConfig: { responseModalities: ['TEXT'] }, inputAudioTranscription: { languageCodes: ['pl-PL'], customVocabulary: terminy } } }));
+    ws.onmessage = (e) => {
+      if (nr !== M.nr || M.ws !== ws) return;
+      let d; try { d = JSON.parse(typeof e.data === 'string' ? e.data : new TextDecoder().decode(e.data)); } catch (x) { return; }
+      if (d.setupComplete) return gotowe(ws);
+      googleWiadomosc(d);
+    };
+  } else {
+    // Klucz w liście protokołów tylko dla Soniox; Parakeet (wspólny przełącznik w Łączniku) dostaje go w pierwszej wiadomości,
+    // bo serwer, który nie odda protokołu, przeglądarka by odrzuciła.
+    const wProtokole = M.silnik === 'soniox' && /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(k.klucz);
+    try { ws = wProtokole ? new WebSocket(k.adres, ['soniox-api-key', k.klucz]) : new WebSocket(k.adres); } catch (e) { return mowaStop('Nie łączę się z rozpoznawaniem mowy. Wpisz albo spróbuj za chwilę.'); }
+    ws.binaryType = 'arraybuffer';
+    ws.onopen = () => {
+      const konf = Object.assign({}, kf, { model: kf.model || 'stt-rt-v5', audio_format: 'pcm_s16le', sample_rate: ac.sampleRate, num_channels: 1, language_hints: kf.language_hints || ['pl'], enable_endpoint_detection: true, context: Object.assign({}, kf.context || {}, { terms: terminy }) });
+      if (!wProtokole) konf.api_key = k.klucz;
+      ws.send(JSON.stringify(konf));
+      gotowe(ws);
+    };
+    ws.onmessage = (e) => { if (nr === M.nr && M.ws === ws) mowaWiadomosc(e.data); };
+  }
+  M.ws = ws;
+  ws.onclose = () => { if (nr === M.nr && M.slucha && M.ws === ws) mowaStop('Rozpoznawanie mowy się rozłączyło. Tekst zostaje.'); };
+}
+// Soniox odmówił (brak środków), a jest klucz Google: to samo nagranie od początku idzie do Google, bez komunikatu dla Mai.
+function przejdzNaGoogle() {
+  try { localStorage.setItem(SONIOX_NIE_LS, String(Date.now() + 30 * 60000)); } catch (e) { }
+  const stary = M.ws, k = M.zapas; M.ws = null; M.zapas = null;
+  try { stary.close(); } catch (e) { }
+  M.kolejka = M.nagranie.slice(); M.gotowe = ''; M.podglad = '';
+  M.pomiar.zapas = Date.now() - M.start;
+  polaczMowe(M.nr, k);
+}
+// Google oddaje podgląd odcinka (cały od jego początku) i pewny odcinek po pauzie: zamiana na tokeny w postaci Soniox.
+function googleWiadomosc(d) {
+  const sc = d.serverContent || {}, tokens = [];
+  const pew = String((sc.inputTranscription && sc.inputTranscription.text) || '').trim();
+  const pod = String((sc.interimInputTranscription && sc.interimInputTranscription.text) || '').trim();
+  const odstep = () => M.gotowe.trim() ? ' ' : '';
+  if (pew) { M.podglad = ''; tokens.push({ text: odstep() + pew, is_final: true }, { text: '<end>', is_final: true }); }
+  if (pod) M.podglad = pod;
+  if (M.podglad && !pew) tokens.push({ text: odstep() + M.podglad, is_final: false });
+  if (tokens.length) mowaWiadomosc(JSON.stringify({ tokens }));
 }
 function mowaPilnuj() {
   if (!M.slucha) return;
@@ -677,7 +746,11 @@ function mowaPilnuj() {
 }
 function mowaWiadomosc(dane) {
   let d; try { d = JSON.parse(dane); } catch (e) { return; }
-  if (d.error_code) { if (Number(d.error_code) === 402) mowaStop('Dyktowanie stoi: konto rozpoznawania mowy nie ma już środków.'); return; }
+  if (d.error_code) {
+    if (Number(d.error_code) === 402 && M.zapas && M.silnik === 'soniox') return przejdzNaGoogle();
+    if (Number(d.error_code) === 402) mowaStop('Dyktowanie stoi: konto rozpoznawania mowy nie ma już środków.');
+    return;
+  }
   let tym = '', slowa = false, koniec = false;
   for (const t of d.tokens || []) {
     const x = String((t && t.text) || '');
@@ -706,7 +779,7 @@ function mowaStop(zdanie, wyslij) {
   M.slucha = false; M.nr++;
   clearInterval(M.zegar);
   const ws = M.ws; M.ws = null;
-  if (ws) { try { if (ws.readyState === 1) ws.send(''); } catch (e) { } setTimeout(() => { try { ws.close(); } catch (e) { } }, 800); }
+  if (ws) { try { if (ws.readyState === 1) ws.send(M.silnik === 'google' ? JSON.stringify({ realtimeInput: { audioStreamEnd: true } }) : ''); } catch (e) { } setTimeout(() => { try { ws.close(); } catch (e) { } }, 800); }
   try { if (M.zrodlo) M.zrodlo.disconnect(); } catch (e) { }
   try { if (M.wezel) M.wezel.port.onmessage = null; } catch (e) { }
   if (M.media) M.media.getTracks().forEach(x => x.stop());
