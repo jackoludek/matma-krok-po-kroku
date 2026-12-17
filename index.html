@@ -577,12 +577,14 @@ const maLink = () => !!czytaj(RODZ_LS) || dobryKlucz(czytaj(KLUCZ_LS));
 let mowaOd = 0;
 function wyborMowy() {
   if (Date.now() - mowaOd < 60000) return; mowaOd = Date.now();
-  fetch(MOWA_ADRES, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && typeof j.wspolny === 'string') try { localStorage.setItem(MOWA_LS, JSON.stringify(j)); } catch (e) { } }).catch(() => { });
+  fetch(MOWA_ADRES + '?v=' + Math.random().toString(36).slice(2), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j && typeof j.wspolny === 'string') try { localStorage.setItem(MOWA_LS, JSON.stringify(j)); } catch (e) { } }).catch(() => { });
 }
 function silnikTu() {
   let j = {}; try { j = JSON.parse(czytaj(MOWA_LS) || '{}') || {}; } catch (e) { j = {}; }
-  const u = czytaj(URZ_LS), s = (u && j.urzadzenia && j.urzadzenia[u]) || j.wspolny || 'soniox';
-  return UMIEM_W_SIECI.includes(s) ? s : 'soniox';
+  // Silnik z wyjątku urządzenia albo wspólny; znany i nie w „niedostepne” (np. Soniox bez środków), a inaczej pierwszy swój dostępny.
+  const u = czytaj(URZ_LS), w = u && j.urzadzenia && j.urzadzenia[u], nie = j.niedostepne || {};
+  const s = (w && typeof w === 'object' ? w.silnik : w) || j.wspolny || 'soniox';
+  return UMIEM_W_SIECI.includes(s) && !nie[s] ? s : (UMIEM_W_SIECI.find(x => !nie[x]) || 'soniox');
 }
 const kluczGoogle = g => ({ klucz: g, adres: GOOGLE_ADRES + '?key=' + encodeURIComponent(g), silnik: 'google', glowny: true, skad: 'urzadzenie', waznyDo: Infinity });
 kluczZLinku(); addEventListener('hashchange', kluczZLinku);
