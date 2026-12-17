@@ -112,6 +112,8 @@ main.wz-siatka > .dol {
   .dol > .wz-kolko + .wz-pelny { grid-column: 5 / 10; }
 }
 .spis { display: grid; gap: 8px; }
+/* Dopisek po prawej to drugi plan: zwykła grubość (kolor zostaje, bo drugi kolor tekstu na szarym przycisku ma mniej niż 4,5:1). */
+.spis .drugi { font-weight: 400; }
 .uklad { display: grid; gap: 40px; align-content: start; }
 .kartki { display: grid; gap: 16px; }
 .strona-k { display: grid; gap: 8px; }
@@ -173,7 +175,7 @@ const kreska = w => '<div class="kreska">' + w.map(([a, b]) => '<span>' + a + '<
 // w kartki/strona-NN.jpg (robi go narzedzia\zrob-kartki-na-ekran.ps1 z PDF). Dział II leży w index-dzial-II.html.
 const ILE_STRON = 17;
 const KROKI = [
-  { id: 'jednostki', strony: [1], kiedy: 'sobota wieczorem, sesja 2 (powtórka)', krotko: 'sobota',
+  { id: 'jednostki', strony: [1], kiedy: 'sobota wieczorem, sesja 2 (powtórka)', krotko: 'zadanie 6',
     nazwa: 'Jednostki',
     zdanie: '„Patrzę, ile zer ma liczba po prawej, i tyle zer dopisuję: 1 cm = 10 mm, 1 dm = 10 cm, 1 m = 100 cm, 1 km = 1000 m.”',
     potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi kartkę sama, bez podpowiadania.</span><span>Sześć przykładów, te same i w tej samej kolejności co w zadaniu 6 klasówki.</span>',
@@ -181,7 +183,7 @@ const KROKI = [
     nieIdzie: 'zgaduje zera (300, 3000, 30)? Zanim wpisze, niech ołówkiem dopisze obok równość z szarej ramki z tymi samymi jednostkami, na przykład 1 cm = 10 mm, i przepisze tyle zer, ile w niej stoi. 2 m = ? cm: 1 m = 100 cm, w 100 są dwa zera, więc 200 cm.',
     znaczy: 'Jednostki długości od największej: km, m, dm, cm, mm. 1 km = 1000 m, a każdy następny krok w dół to 10 razy więcej (schodki ze str. 101 na kartce z postaciami).',
     jak: 'Nie mów „mnożymy przez 10”, tylko „dopisujemy zera”. Sprawdzenie: jednostka mniejsza, więc liczba wychodzi większa: 17 cm to 170 mm.' },
-  { id: 'odleglosc', strony: [2], kiedy: 'sobota wieczorem, sesja 2 (powtórka)', krotko: 'sobota',
+  { id: 'odleglosc', strony: [2], kiedy: 'sobota wieczorem, sesja 2 (powtórka)', krotko: 'zadanie 8',
     nazwa: 'Odległość od prostej',
     zdanie: '„Odległość punktu od prostej to odcinek z kwadracikiem. Przepisuję jego liczbę z jednostką.”',
     potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi kartkę sama, bez podpowiadania.</span><span>To te same trzy rysunki co w zadaniu 8 klasówki.</span>',
@@ -189,7 +191,7 @@ const KROKI = [
     nieIdzie: 'zapytaj na piśmie: „Gdzie jest mały kwadracik?” To zawsze ten odcinek. Duża kropka z literą to punkt, mała w kwadraciku to tylko znak kąta prostego.',
     znaczy: 'Odległość punktu od prostej to najkrótsza droga z punktu do prostej. Najkrótszy jest odcinek prostopadły, czyli taki, który tworzy z prostą kąt prosty (kwadracik z kropką).',
     jak: 'Pozostałe odcinki są dłuższe i stoją na rysunku po to, żeby zmylić. Bez jednostki (cm, dm, m) nie ma punktu, więc Maja zawsze ją przepisuje.' },
-  { id: 'skala-odcinek', strony: [3], kiedy: 'niedziela, sesja 4', krotko: 'niedziela',
+  { id: 'skala-odcinek', strony: [3], kiedy: 'niedziela, sesja 4', krotko: 'zadanie 9',
     nazwa: 'Odcinek w skali',
     zdanie: '„Jedynka z przodu: rysunek mniejszy, dzielę. Jedynka z tyłu: rysunek większy, mnożę.”',
     potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi kartkę sama, bez podpowiadania.</span><span>Odcinek 16 cm w czterech skalach z zadania 9 klasówki, każda 3 razy.</span>',
@@ -197,7 +199,7 @@ const KROKI = [
     nieIdzie: 'dzielenie przez 4 to dwa razy połowa: 16 → 8 → 4. Przez 8 to trzy razy połowa: 16 → 8 → 4 → 2.',
     znaczy: 'Skala mówi, ile razy rysunek jest mniejszy albo większy od prawdziwej rzeczy. 1 : 4 znaczy, że rysunek jest 4 razy mniejszy. 3 : 1 znaczy, że jest 3 razy większy.',
     jak: 'Patrzcie, po której stronie stoi jedynka. Z przodu: pomniejszamy, czyli dzielimy. Z tyłu: powiększamy, czyli mnożymy. 16 · 3 to 16 + 16 + 16 = 48.' },
-  { id: 'katy', strony: [4], kiedy: 'niedziela, sesja 3', krotko: 'niedziela',
+  { id: 'katy', strony: [4], kiedy: 'niedziela, sesja 3', krotko: 'zadania 7 i 1',
     nazwa: 'Kąty przyległe i wierzchołkowe',
     zdanie: '„Naprzeciw siebie: tyle samo. Obok siebie na jednej prostej: razem 180°.”',
     potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi kartkę sama, bez podpowiadania.</span><span>Najpierw „Ile brakuje do 180?” na liczbach z klasówki, potem rysunki z zadań 7 i 1. Na rysunkach najpierw kąty naprzeciw, bo nic nie trzeba liczyć.</span>',
@@ -205,7 +207,7 @@ const KROKI = [
     nieIdzie: 'odejmuj jak w szarej ramce: 180 − 42, najpierw 180 − 40 = 140, potem 140 − 2 = 138. Przy rysunku napisz: „Naprzeciw czy obok?”',
     znaczy: 'Kąty przyległe leżą obok siebie i razem tworzą prostą, czyli 180° (pół obrotu). Kąty wierzchołkowe leżą naprzeciw siebie tam, gdzie krzyżują się dwie proste, i zawsze mają tę samą miarę.',
     jak: 'Przy skrzyżowaniu są tylko dwie różne miary: dwa mniejsze kąty i dwa większe, a mniejszy z większym dają razem 180°. Sprawdzenie dodawaniem: 138 + 42 = 180.' },
-  { id: 'katomierz', strony: [5], kiedy: 'sobota wieczorem, sesja 2', krotko: 'sobota wieczorem',
+  { id: 'katomierz', strony: [5], kiedy: 'sobota wieczorem, sesja 2', krotko: 'zadanie 2',
     nazwa: 'Kątomierz',
     zdanie: '„Najpierw mówię: ostry czy rozwarty. Potem mierzę.”',
     potem: '<span>Najpierw sprawdźcie, gdzie na Waszym kątomierzu jest linia 0: bywa nad krawędzią plastiku.</span><span>Potem kartka: te same dwa kąty co w zadaniu 2 klasówki, każdy do zmierzenia 2 razy.</span>',
@@ -213,7 +215,7 @@ const KROKI = [
     nieIdzie: 'wynik nie pasuje do kroku 1 (ostry, a wyszło 110°)? Czyta złą skalę: niech weźmie drugą liczbę na tej samej kresce, czyli 70°.',
     znaczy: 'Rodzaje kątów: ostry (mniej niż 90°), prosty (90°, jak róg kartki), rozwarty (więcej niż 90°, mniej niż 180°), półpełny (180°, prosta), pełny (360°, cały obrót).',
     jak: 'Kątomierz ma dwie skale, dlatego dzieci mylą 70° ze 110°. Ocena „ostry czy rozwarty” na start od razu wyłapuje ten błąd. Na klasówce rodzaj kąta to osobny punkt, więc Maja wpisuje go zawsze.' },
-  { id: 'plan', strony: [6], kiedy: 'pomijamy', krotko: 'pomijamy',
+  { id: 'plan', strony: [6], kiedy: 'pomijamy', krotko: 'zadania 4 i 5',
     nazwa: 'Plan i mapa',
     zdanie: '„Mnożę przez skalę, skreślam dwa zera i mam metry. 1000 m to 1 km.”',
     potem: '<span>Czytacie razem szarą ramkę. Potem Maja robi w kratce zadanie 4, to samo co na klasówce.</span><span>Zadanie 5 (Wisła na mapie) pomijacie.</span>',
@@ -221,45 +223,45 @@ const KROKI = [
     nieIdzie: 'mnożenie z zerami: najpierw cyfry (5 · 2 = 10), potem dopisz cztery zera z 20 000, więc 100 000.',
     znaczy: 'Skala 1 : 20 000 znaczy, że 1 cm na planie to 20 000 cm w terenie. 100 cm to 1 m, więc skreślenie dwóch zer zamienia centymetry na metry: 100 000 cm = 1000 m = 1 km.',
     jak: 'Zadanie ma 2 punkty: jeden za obliczenie, drugi za zdanie z odpowiedzią. Maja zawsze pisze „Odp.” i jednostkę.' },
-  { id: 'na-czworke', strony: [7], kiedy: 'pomijamy', krotko: 'pomijamy',
+  { id: 'na-czworke', strony: [7], kiedy: 'pomijamy', krotko: 'zadanie 3',
     nazwa: 'Na czwórkę: kąty z treścią',
     zdanie: '„Dwa kąty przyległe mają razem 180°. Dzielę 180 na kawałki.”',
     potem: '<span>Na trójkę niepotrzebne. Gdy zostanie siła: szara ramka, potem zadanie 3 w kratce, to samo co na klasówce.</span>',
     kartka: 'a) 66° i 114°; b) 20° i 160°.',
     nieIdzie: 'odpuśćcie. Na klasówce to zadanie Maja robi na końcu, a trójka jest i bez niego.',
     znaczy: '„Jeden jest 8 razy większy od drugiego” znaczy: mały to jeden kawałek, duży to osiem takich kawałków, a wszystkie dziewięć razem dają 180°.',
-    jak: 'Rysujcie kawałki jako kreski: jedna i osiem. Dziewięć kresek to 180°, więc jedna kreska to 20°, a duży kąt 160°. Sprawdzenie: 20 + 160 = 180.' },  { id: 'C', strony: [8, 9], klasowka: 'C', kiedy: 'zapas', krotko: 'zapas',
+    jak: 'Rysujcie kawałki jako kreski: jedna i osiem. Dziewięć kresek to 180°, więc jedna kreska to 20°, a duży kąt 160°. Sprawdzenie: 20 + 160 = 180.' },  { id: 'C', strony: [8, 9], klasowka: 'C', kiedy: 'zapas', krotko: 'inne liczby',
     nazwa: 'Klasówka próbna C',
     zdanie: '„Najpierw 6, 8, 9, potem 7, 1, 2, 4, na koniec 3 i 5. Nic nie zostawiam puste.”',
-    potem: '<span>Zapas. Najpierw grupa B, bo podobno w klasie była tylko jedna grupa. C ma te same zadania z innymi liczbami: przyda się, gdy zostanie czas.</span><span>Zadania robi nie po kolei, tylko w kolejności 6, 8, 9, 7, 1, 2, 4, 3, 5. Potem sprawdzacie punkty razem.</span>',
+    potem: '<span>Te same zadania co w prawdziwej klasówce, z innymi liczbami. Uczą sposobu, a nie wyników, więc są najlepsze na poprawę.</span><span>Zadania robi nie po kolei, tylko w kolejności 6, 8, 9, 7, 1, 2, 4, 3, 5. Potem sprawdzacie punkty razem.</span>',
     nieIdzie: 'zadanie, które nie idzie, Maja zostawia na koniec i idzie dalej. Na końcu wpisuje przy nim choćby sposób albo jednostkę.',
     znaczy: 'Numery to zadania na klasówce: 6 jednostki, 8 odległość, 9 odcinek w skali, 7 kąty na rysunku, 1 kąty przy trzech prostych, 2 kątomierz, 4 plan, 3 kąty z treścią, 5 mapa w kilometrach. Najpierw łatwe, bo dają pewne punkty: zadania 6, 8, 9 i 7 to razem 17 p., czyli już trójka.',
     jak: 'Przy zadaniu z obliczeniami punkt daje już sam dobry sposób, nawet gdy wynik wyjdzie zły. Puste miejsce to zawsze zero. W zadaniu 1 patrzcie na jedno skrzyżowanie naraz.' },
-  { id: 'D', strony: [10, 11], klasowka: 'D', kiedy: 'zapas, gdy idzie szybko', krotko: 'zapas',
+  { id: 'D', strony: [10, 11], klasowka: 'D', kiedy: 'zapas, gdy idzie szybko', krotko: 'inne liczby',
     nazwa: 'Klasówka próbna D',
     zdanie: '„Co trzeba w tym zadaniu zrobić?”',
-    potem: 'Zapas. Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
+    potem: 'Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
     nieIdzie: 'pokaż kartkę z tym samym tematem: jednostki to strona 1, kąty strona 4, plan strona 6.',
     znaczy: 'Te same zadania co w C, tylko inne liczby. Maja uczy się rozpoznawać zadanie, a nie zapamiętywać wyników.' },
-  { id: 'E', strony: [12, 13], klasowka: 'E', kiedy: 'zapas, gdy idzie szybko', krotko: 'zapas',
+  { id: 'E', strony: [12, 13], klasowka: 'E', kiedy: 'zapas, gdy idzie szybko', krotko: 'inne liczby',
     nazwa: 'Klasówka próbna E',
     zdanie: '„Co trzeba w tym zadaniu zrobić?”',
-    potem: 'Zapas. Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
+    potem: 'Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
     nieIdzie: 'pokaż kartkę z tym samym tematem: jednostki to strona 1, kąty strona 4, plan strona 6.',
     znaczy: 'Te same zadania co w C, tylko inne liczby. Maja uczy się rozpoznawać zadanie, a nie zapamiętywać wyników.' },
-  { id: 'F', strony: [14, 15], klasowka: 'F', kiedy: 'zapas, gdy idzie szybko', krotko: 'zapas',
+  { id: 'F', strony: [14, 15], klasowka: 'F', kiedy: 'zapas, gdy idzie szybko', krotko: 'inne liczby',
     nazwa: 'Klasówka próbna F',
     zdanie: '„Co trzeba w tym zadaniu zrobić?”',
-    potem: 'Zapas. Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
+    potem: 'Wystarczy tryb „Co robić” w oknie klasówek: 2 minuty, Maja tylko wskazuje, co trzeba w każdym zadaniu zrobić, bez liczenia.',
     nieIdzie: 'pokaż kartkę z tym samym tematem: jednostki to strona 1, kąty strona 4, plan strona 6.',
     znaczy: 'Te same zadania co w C, tylko inne liczby. Maja uczy się rozpoznawać zadanie, a nie zapamiętywać wyników.' },
-  { id: 'B', strony: [16, 17], klasowka: 'B', kiedy: 'po każdej karcie, całość w niedzielę i w poniedziałek', krotko: 'po każdej karcie',
+  { id: 'B', strony: [16, 17], klasowka: 'B', kiedy: 'po każdej karcie, całość w niedzielę i w poniedziałek', krotko: 'sprawdzenie sposobu',
     nazwa: 'Grupa B, prawdziwa z klasy',
-    zdanie: '„Tak jak jutro. Kolejność 6, 8, 9, 7, 1, 2, 4, na koniec 3 i 5.”',
-    potem: '<span>Przez weekend po każdej karcie: z czystej kopii zadanie z tego tematu (karta 1 → 6, 2 → 8, 3 → 9, 4 → 7 i 1, 5 → 2, 6 → 4, 7 → 3), sprawdzane niebieską kopią.</span><span>Niedziela, sesja 5: cała grupa B na drugiej czystej kopii, 40 minut, bez pomocy, zadanie 5 na koniec. Poniedziałek, sesja 7: to samo na trzeciej kopii. Punkty liczy okno klasówek.</span><span>Sesja 8: kartka z odpowiedziami na niebiesko. Przy każdym błędzie: skąd się wziął ten wynik. Potem spakujcie kątomierz, linijkę, ołówek i gumkę.</span>',
+    zdanie: '„Kolejność 6, 8, 9, 7, 1, 2, 4, na koniec 3 i 5. Nic nie zostawiam puste.”',
+    potem: '<span>Po każdej karcie: z czystej kopii zadanie z tego tematu (karta 1 → 6, 2 → 8, 3 → 9, 4 → 7 i 1, 5 → 2, 6 → 4, 7 → 3), sprawdzane niebieską kopią.</span><span>Na klasówce była inna grupa, więc całość ćwiczcie na klasówkach C–F, a B zostaje do sprawdzenia sposobu.</span>',
     nieIdzie: 'pokaż na niebieskiej kopii, skąd się wziął wynik, na przykład 138: kąt obok na prostej, 180 − 42.',
-    znaczy: 'Numery to zadania na klasówce: 6 jednostki, 8 odległość, 9 odcinek w skali, 7 kąty na rysunku, 1 kąty przy trzech prostych, 2 kątomierz, 4 plan, 3 kąty z treścią, 5 mapa w kilometrach. Najpierw łatwe, bo dają pewne punkty: zadania 6, 8, 9 i 7 to razem 17 p., czyli już trójka. To prawdziwa klasówka z klasy Mai. Podobno była tylko jedna grupa, więc najpewniej we wtorek będzie ta sama.',
-    jak: 'Jeśli we wtorek Maja dostanie grupę B, zna ją 1:1. Jeśli dostanie A (te same zadania, inne liczby), policzy sposobem z kart, a niedzielna klasówka C sprawdza właśnie to.' }
+    znaczy: 'Numery to zadania na klasówce: 6 jednostki, 8 odległość, 9 odcinek w skali, 7 kąty na rysunku, 1 kąty przy trzech prostych, 2 kątomierz, 4 plan, 3 kąty z treścią, 5 mapa w kilometrach. Najpierw łatwe, bo dają pewne punkty: zadania 6, 8, 9 i 7 to razem 17 p., czyli już trójka. To prawdziwa klasówka z klasy Mai, grupa B. Na klasówce 8 grudnia Maja dostała inną grupę.',
+    jak: 'Grupy różnią się tylko liczbami. Gdy Maja liczy sposobem z kart, a nie z pamięci, każda grupa jest dla niej taka sama.' }
 ];
 
 let stan = {};
@@ -399,7 +401,7 @@ function rysuj() {
       (k.dobrze ? '<p><b>Rozgrzewka, dobrze:</b> ' + k.dobrze + '</p>' : '') + (k.kartka ? '<p><b>Kartka, dobrze:</b> ' + k.kartka + '</p>' : '') +
       (k.klasowka ? '<p><b>Odpowiedzi:</b> w oknie klasówki, w trybie „Sprawdź”.</p>' : '') +
       '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>';
-    s = '<div class="tresc"><div class="gdzie"><span>' + nazwaStron(k) + ' z ' + ILE_STRON + ' · ' + k.nazwa + ' · ' + k.kiedy + '</span></div>' +
+    s = '<div class="tresc"><div class="gdzie"><span>' + nazwaStron(k) + ' z ' + ILE_STRON + ' · ' + k.nazwa + '</span></div>' +
       '<div class="uklad">' +
       sekcja('Daj Mai przeczytać', '<div class="wz-karta zdanie"><span class="tekst">' + twarde(k.zdanie) + '</span>' + zofiaGuzik(k) + '</div>') +
       sekcja('Co robicie', '<div class="potem">' + k.potem + '</div>' + (k.klasowka ? '<a class="wz-przycisk klas" href="klasowki3.html?grupa=' + k.klasowka + '"><span class="t">Otwórz klasówkę ' + k.klasowka + ' i licz punkty</span></a>' : '')) +
