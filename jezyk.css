@@ -1,4 +1,4 @@
-/* Język wyglądu Jacka 0.1.0 (stan 2026-10-28): zmienne i klocki dla stron.
+/* Język wyglądu Jacka 0.1.0 (stan 2026-12-19): zmienne i klocki dla stron.
    Wygenerowane z jezyk/tokeny.json przez jezyk/generuj.mjs. Nie zmieniaj ręcznie: zmieniasz tokeny i uruchamiasz generator. */
 
 :root {
@@ -14,6 +14,7 @@
   --wz-paleta-srebrny-gnome: #c0bfbc;
   --wz-paleta-srebrny-znak: #aeaeb2;
   --wz-paleta-mgla: #d2d2d7;
+  --wz-paleta-szary-ramy: #d1d1d6;
   --wz-paleta-szary-kafla: #e5e5ea;
   --wz-paleta-szary-przycisku: #e8e8ed;
   --wz-paleta-tlo-drugie: #f5f5f7;
@@ -34,8 +35,10 @@
   --wz-paleta-zielony-jasny: #5ef28e;
   --wz-paleta-pomaranczowy: #ff9f0a;
   --wz-paleta-pomaranczowy-gleboki: #c93400;
+  --wz-paleta-pomaranczowy-ramy: #d46b00;
   --wz-paleta-czerwony: #d70015;
   --wz-paleta-czerwony-ciemny: #ff6961;
+  --wz-paleta-czerwony-ramy: #ff453a;
   --wz-paleta-zolty: #ffcc00;
   --wz-paleta-fiolet: #a843db;
   --wz-paleta-zaznaczenie: #7138cc;
@@ -63,6 +66,10 @@
   --wz-promien-dymek: 14px;
   --wz-promien-ikona: 5px;
   --wz-promien-pole: 10px;
+  --wz-blok-promien: 24px;
+  --wz-blok-antyrama: 12px;
+  --wz-blok-rama: 2px;
+  --wz-blok-wnetrze: 16px;
   --wz-rozmiar-kolko: 28px;
   --wz-rozmiar-kolumna-czytania: 653px;
   --wz-rozmiar-przycisk: 36px;
@@ -70,11 +77,13 @@
   --wz-cel-mysz: 24px;
   --wz-cel-palec: 48px;
   --wz-cel-odstep-palca: 8px;
+  --wz-cel-prog-przeciagania: 4px;
   --wz-czas-wcisniecie: 80ms;
   --wz-czas-zwykly: 200ms;
   --wz-czas-rozwijanie: 350ms;
   --wz-czas-powrot: 320ms;
-  --wz-czas-przytrzymanie: 500ms;
+  --wz-czas-przytrzymanie: 400ms;
+  --wz-czas-przytrzymanie-apple: 500ms;
   --wz-czas-dymek: 250ms;
   --wz-czas-cofnij: 6000ms;
   --wz-czas-mruganie-najkrocej: 1000ms;
@@ -102,11 +111,19 @@
   color-scheme: light;
   --wz-tlo: #ffffff;
   --wz-tlo-drugie: #f5f5f7;
+  --wz-zebra-fiolet: #f7eefc;
+  --wz-zebra-niebieski: #e6f2ff;
+  --wz-zebra-zielen: #ebf9ee;
   --wz-karta: #ffffff;
   --wz-tekst: #1d1d1f;
   --wz-tekst-drugi: #636366;
   --wz-obwodka: rgb(0 0 0 / 0.12);
   --wz-obwodka-pola: #86868b;
+  --wz-rama-zwykla: #d1d1d6;
+  --wz-rama-blad: #d70015;
+  --wz-rama-uwaga: #d46b00;
+  --wz-rama-dobrze: #248a3d;
+  --wz-antyrama: #ffffff;
   --wz-akcent: #0071e3;
   --wz-na-akcencie: #ffffff;
   --wz-fokus: #0071e3;
@@ -140,6 +157,7 @@
   --wz-szklo-poswiata-wcisniecia: rgb(255 255 255 / 0.45);
   --wz-szklo-brzeg: inset 1px 1px 0px 0px rgb(255 255 255 / 0.95), inset -1px -1px 0px 0px rgb(0 0 0 / 0.07), 0px 0px 0px 1px rgb(0 0 0 / 0.12);
   --wz-szklo-cien: 1px 1px 2px 0px rgb(0 0 0 / 0.12), 3px 3px 8px 0px rgb(0 0 0 / 0.1), 6px 6px 18px 0px rgb(0 0 0 / 0.06);
+  --wz-szklo-cien-dotyk: 1.5px 1.5px 3px 0px rgb(0 0 0 / 0.12), 4px 4px 11px 0px rgb(0 0 0 / 0.1), 8px 8px 25px 0px rgb(0 0 0 / 0.06);
   --wz-szklo-cien-napisu: 1px 1px 2px 0px rgb(0 0 0 / 0.9);
   --wz-szklo-sila-cienia-pelnego: 42%;
 }
@@ -149,11 +167,19 @@
     color-scheme: dark;
     --wz-tlo: #000000;
     --wz-tlo-drugie: #1c1c1e;
+    --wz-zebra-fiolet: #150a1b;
+    --wz-zebra-niebieski: #000f1f;
+    --wz-zebra-zielen: #06180b;
     --wz-karta: #000000;
     --wz-tekst: #ffffff;
     --wz-tekst-drugi: #c7c7cc;
     --wz-obwodka: rgb(255 255 255 / 0.16);
     --wz-obwodka-pola: #7c7c80;
+    --wz-rama-zwykla: #48484a;
+    --wz-rama-blad: #ff453a;
+    --wz-rama-uwaga: #ff9f0a;
+    --wz-rama-dobrze: #30d158;
+    --wz-antyrama: #2c2c2e;
     --wz-akcent: #409cff;
     --wz-na-akcencie: #000000;
     --wz-fokus: #409cff;
@@ -187,6 +213,7 @@
     --wz-szklo-poswiata-wcisniecia: rgb(255 255 255 / 0.26);
     --wz-szklo-brzeg: inset 1px 1px 0px 0px rgb(255 255 255 / 0.24), inset -1px -1px 0px 0px rgb(0 0 0 / 0.45), 0px 0px 0px 1px rgb(255 255 255 / 0.16);
     --wz-szklo-cien: 0px 0px 0px 0px rgb(0 0 0 / 0);
+    --wz-szklo-cien-dotyk: 0px 0px 0px 0px rgb(0 0 0 / 0);
     --wz-szklo-cien-napisu: 1px 1px 2px 0px rgb(0 0 0 / 0.9);
     --wz-szklo-sila-cienia-pelnego: 0%;
   }
@@ -196,11 +223,19 @@
   color-scheme: dark;
   --wz-tlo: #000000;
   --wz-tlo-drugie: #1c1c1e;
+  --wz-zebra-fiolet: #150a1b;
+  --wz-zebra-niebieski: #000f1f;
+  --wz-zebra-zielen: #06180b;
   --wz-karta: #000000;
   --wz-tekst: #ffffff;
   --wz-tekst-drugi: #c7c7cc;
   --wz-obwodka: rgb(255 255 255 / 0.16);
   --wz-obwodka-pola: #7c7c80;
+  --wz-rama-zwykla: #48484a;
+  --wz-rama-blad: #ff453a;
+  --wz-rama-uwaga: #ff9f0a;
+  --wz-rama-dobrze: #30d158;
+  --wz-antyrama: #2c2c2e;
   --wz-akcent: #409cff;
   --wz-na-akcencie: #000000;
   --wz-fokus: #409cff;
@@ -234,6 +269,7 @@
   --wz-szklo-poswiata-wcisniecia: rgb(255 255 255 / 0.26);
   --wz-szklo-brzeg: inset 1px 1px 0px 0px rgb(255 255 255 / 0.24), inset -1px -1px 0px 0px rgb(0 0 0 / 0.45), 0px 0px 0px 1px rgb(255 255 255 / 0.16);
   --wz-szklo-cien: 0px 0px 0px 0px rgb(0 0 0 / 0);
+  --wz-szklo-cien-dotyk: 0px 0px 0px 0px rgb(0 0 0 / 0);
   --wz-szklo-cien-napisu: 1px 1px 2px 0px rgb(0 0 0 / 0.9);
   --wz-szklo-sila-cienia-pelnego: 0%;
 }
@@ -310,6 +346,12 @@
   --p-blask: var(--wz-szklo-blask-pelny);
   --p-cien: 3px 3px 10px color-mix(in srgb, var(--p-tlo) var(--wz-szklo-sila-cienia-pelnego), transparent);
 }
+/* Dotyk (D-209): piksel strony na telefonie jest o ok. 30% mniejszy niż punkt paska iJack OS na laptopie, więc cień szkła (przyciski, karty,
+   arkusze) bierze warstwy ×1,4, a przycisk główny 4/4/14. W ciemnym oba tokeny są puste, więc dalej bez cienia. */
+@media (pointer: coarse) {
+  :root, .wz-jasny { --wz-szklo-cien: var(--wz-szklo-cien-dotyk); }
+  .wz-pelny { --p-cien: 4px 4px 14px color-mix(in srgb, var(--p-tlo) var(--wz-szklo-sila-cienia-pelnego), transparent); }
+}
 
 /* Sam znak: koło na środku swojego miejsca (D-022). Znak (svg 16 px) stoi na środku widocznego koła. */
 .wz-kolko {
@@ -369,14 +411,15 @@
   box-shadow: inset 0 0 0 2px var(--p-barwa, var(--wz-akcent)), inset 0 0 0 4px var(--wz-tlo), var(--wz-szklo-brzeg), var(--p-cien);
 }
 
-/* Blok z treścią: zawsze ramka 1 px (D-003), bez reakcji na dotyk. */
+/* Blok z treścią: zawsze ramka (D-003), bez reakcji na dotyk. Duży blok ma ramę z antyramą (D-207, część „Rama z antyramą” niżej),
+   więc treść stoi 16 px za ramą, czyli 31 px od brzegu. Karta w karcie, arkuszu albo alercie zostaje przy włosku, z treścią 17 px od brzegu. */
 .wz-karta {
   box-sizing: border-box;
   border: 1px solid var(--wz-obwodka);
-  border-radius: var(--wz-promien-karta);
-  background: var(--wz-karta);
+  border-radius: var(--k-promien);
+  background: var(--k-tlo);
   color: var(--wz-tekst);
-  padding: var(--wz-odstep-skala-16);
+  padding: calc(var(--k-brzeg) + var(--wz-blok-wnetrze));
 }
 
 /* Dymek: karta na środku pod rzeczą, tekst na środku w pionie (D-075). Miejsce liczy program. */
@@ -444,6 +487,20 @@ button.wz-przelacznik:disabled { cursor: default; opacity: .45; }
 
 /* Lista: osobne kafelki co 12 px, a nie wiersze wspólnej tabeli (D-166). Podrzędna pozycja wcięta o 16 px na poziom (D-193). */
 .wz-lista { display: grid; gap: var(--wz-odstep-skala-12); align-content: start; }
+/* Zebra (D-211): dzieci .wz-zebra po kolei biała, fiolet, biała, niebieski, biała, zieleń. Wiersz-przycisk zmienia tło szkła, karta tło
+   i pas antyramy (w jasnym pas jest w barwie karty, w ciemnym zostaje jaśniejszy). Od nowa po nagłówku: każda część listy pod swoim
+   nagłówkiem to osobny pojemnik .wz-zebra. Wybrany wiersz zostaje wybranym (pastel akcentu i pierścień wygrywają z zebrą). */
+.wz-zebra > * { --z-tlo: var(--wz-karta); }
+.wz-zebra > :nth-child(6n+2) { --z-tlo: var(--wz-zebra-fiolet); }
+.wz-zebra > :nth-child(6n+4) { --z-tlo: var(--wz-zebra-niebieski); }
+.wz-zebra > :nth-child(6n) { --z-tlo: var(--wz-zebra-zielen); }
+.wz-zebra > .wz-przycisk:not([aria-pressed="true"], [aria-current="page"], [aria-selected="true"], .wz-wybrany, .wz-pelny) { --p-tlo: var(--z-tlo); }
+.wz-zebra > .wz-karta { --k-tlo: var(--z-tlo); }
+/* Pas antyramy: w jasnym w barwie zebry (pas jest w barwie karty), w ciemnym zostaje jaśniejszy. Przełącznik idzie tymi samymi selektorami co motyw. */
+:root, .wz-jasny { --z-pas-karty: 100%; }
+@media (prefers-color-scheme: dark) { :root:not(.wz-jasny) { --z-pas-karty: 0%; } }
+.wz-ciemny { --z-pas-karty: 0%; }
+.wz-zebra > .wz-karta { --k-antyrama: color-mix(in srgb, var(--z-tlo) var(--z-pas-karty, 100%), var(--wz-antyrama)); }
 .wz-lista > [data-poziom="1"] { margin-inline-start: 16px; }
 .wz-lista > [data-poziom="2"] { margin-inline-start: 32px; }
 
@@ -463,7 +520,7 @@ button.wz-przelacznik:disabled { cursor: default; opacity: .45; }
 
 /* Alert przed Koszem: jedyne pytanie w programach (D-070, D-071). Rysowany w programie jak alert macOS: ikonka 64 px,
    pogrubiony tytuł, krótki opis, „Anuluj” i niebieski przycisk z czasownikiem po prawej. Return potwierdza, Escape anuluje. */
-.wz-alert { box-sizing: border-box; display: grid; justify-items: center; gap: var(--wz-odstep-skala-8); width: min(300px, 100%); padding: var(--wz-odstep-skala-24) var(--wz-odstep-skala-16) var(--wz-odstep-skala-16); border: 1px solid var(--wz-obwodka); border-radius: var(--wz-promien-karta); background: var(--wz-karta); color: var(--wz-tekst); text-align: center; box-shadow: var(--wz-szklo-cien); }
+.wz-alert { box-sizing: border-box; display: grid; justify-items: center; gap: var(--wz-odstep-skala-8); width: min(328px, 100%); padding: calc(var(--k-brzeg) + var(--wz-odstep-skala-24)) calc(var(--k-brzeg) + var(--wz-blok-wnetrze)) calc(var(--k-brzeg) + var(--wz-blok-wnetrze)); border: 1px solid var(--wz-obwodka); border-radius: var(--k-promien); background: var(--k-tlo); color: var(--wz-tekst); text-align: center; }
 .wz-alert > .wz-ikonka { width: 64px; height: 64px; margin-bottom: var(--wz-odstep-skala-4); border-radius: 14px; }
 .wz-alert > .wz-ikonka > svg { width: 36px; height: 36px; stroke-width: 1.6; }
 .wz-alert > b { font-weight: var(--wz-grubosc-mocna); line-height: 20px; }
@@ -473,13 +530,34 @@ button.wz-przelacznik:disabled { cursor: default; opacity: .45; }
 /* Arkusz na środku okna: 420–560 px, nigdy szerszy niż okno minus 24 px z każdej strony (D-072). Bez tytułu, który powtarza
    to, co widać (D-058), i bez „Gotowe” (D-087): zamyka X w kółku i Escape. Gdy treść się nie mieści, przewija się środek.
    Przyciski na dole po prawej, główny na końcu (D-012). Przesuwa chwyt w wolnym miejscu, skaluje uchwyt w rogu (D-073). */
-.wz-arkusz { box-sizing: border-box; position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(560px, 100vw - 48px, 100%); max-height: calc(100vh - 48px); border: 1px solid var(--wz-obwodka); border-radius: var(--wz-promien-karta); background: var(--wz-karta); color: var(--wz-tekst); box-shadow: var(--wz-szklo-cien); }
-.wz-arkusz > .gora { display: flex; justify-content: flex-end; padding: var(--wz-odstep-skala-12) var(--wz-odstep-skala-12) 0; }
-.wz-arkusz > .srodek { display: grid; gap: var(--wz-odstep-skala-16); align-content: start; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--wz-odstep-skala-24); }
-.wz-arkusz > .dol { display: flex; justify-content: flex-end; gap: var(--wz-odstep-miedzy-pigulkami); padding: var(--wz-odstep-skala-24); }
+.wz-arkusz { box-sizing: border-box; position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: min(560px, 100vw - 48px, 100%); max-height: calc(100vh - 48px); padding: var(--k-brzeg); border: 1px solid var(--wz-obwodka); border-radius: var(--k-promien); background: var(--k-tlo); color: var(--wz-tekst); }
+/* Części arkusza stoją za ramą (padding arkusza to antyrama i rama), więc przewijany środek nie wjeżdża na ramę: X 8 px od ramy, treść i przyciski 16 px.
+   Przewijany środek ma 8 px na dole, a dolny rząd 8 px u góry: włosek i cień ostatniego wiersza (stoją poza nim) nie są ucięte, a odstęp zostaje 16 px. */
+.wz-arkusz > .gora { display: flex; justify-content: flex-end; padding: var(--wz-odstep-skala-8) var(--wz-odstep-skala-8) 0; }
+.wz-arkusz > .srodek { display: grid; gap: var(--wz-odstep-skala-16); align-content: start; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 0 var(--wz-blok-wnetrze) var(--wz-odstep-skala-8); }
+.wz-arkusz > .dol { display: flex; justify-content: flex-end; gap: var(--wz-odstep-miedzy-pigulkami); padding: var(--wz-odstep-skala-8) var(--wz-blok-wnetrze) var(--wz-blok-wnetrze); }
 /* Uchwyt w prawym dolnym rogu: dwie ukośne kreski jak w macOS, skaluje od 75 do 160% (D-073, robi program). */
-.wz-uchwyt { position: absolute; right: 6px; bottom: 6px; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 0 50%, var(--wz-tekst-drugi) 50% 58%, transparent 58% 72%, var(--wz-tekst-drugi) 72% 80%, transparent 80%); }
+.wz-uchwyt { position: absolute; right: calc(var(--k-brzeg, 2px) + 4px); bottom: calc(var(--k-brzeg, 2px) + 4px); width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 0 50%, var(--wz-tekst-drugi) 50% 58%, transparent 58% 72%, var(--wz-tekst-drugi) 72% 80%, transparent 80%); }
 
+/* Rama z antyramą (D-207): duży blok ma od zewnątrz włosek 1 px i miękki cień, wyraźny pas 12 px w barwie karty (antyrama), ramę 2 px
+   i treść 16 px za ramą, a rogi 24 px (rama koncentryczna, 11 px). Rysują ją dwa cienie wewnętrzne, więc rogi są gładkie w każdej skali, a układ się nie przesuwa. Rama jest szara;
+   barwę dostaje tylko blok, który coś mówi (data-rama="blad", "uwaga" albo "dobrze"), a blok, w którym piszesz, ma ramę w akcencie.
+   Blok w bloku zostaje przy włosku (z barwą stanu na włosku). Pas w jasnym jest biały jak karta, a w ciemnym jaśniejszy od czarnej karty (--wz-antyrama), bo czarny pas
+   na czarnym tle nie oddzielał bloku. Własne tło bloku dajesz przez --k-tlo, a własny pas przez --k-antyrama. */
+:where(.wz-karta, .wz-arkusz, .wz-alert) {
+  --k-tlo: var(--wz-karta);
+  --k-antyrama: var(--wz-antyrama);
+  --k-rama: var(--wz-rama-zwykla);
+  --k-brzeg: calc(var(--wz-blok-antyrama) + var(--wz-blok-rama));
+  --k-promien: var(--wz-blok-promien);
+}
+:where(.wz-karta, .wz-arkusz):where(:has(:is(input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"], [type="reset"], [type="range"], [type="color"], [type="file"]), textarea, select, [contenteditable]:not([contenteditable="false"])):focus)) { --k-rama: var(--wz-fokus); }
+:where(.wz-karta, .wz-arkusz, .wz-alert)[data-rama="blad"] { --k-rama: var(--wz-rama-blad); }
+:where(.wz-karta, .wz-arkusz, .wz-alert)[data-rama="uwaga"] { --k-rama: var(--wz-rama-uwaga); }
+:where(.wz-karta, .wz-arkusz, .wz-alert)[data-rama="dobrze"] { --k-rama: var(--wz-rama-dobrze); }
+.wz-karta, .wz-arkusz, .wz-alert { box-shadow: inset 0 0 0 var(--wz-blok-antyrama) var(--k-antyrama), inset 0 0 0 var(--k-brzeg) var(--k-rama), var(--wz-szklo-cien); }
+:is(.wz-karta, .wz-arkusz, .wz-alert) .wz-karta { --k-brzeg: 0px; --k-promien: var(--wz-promien-karta); box-shadow: none; }
+:is(.wz-karta, .wz-arkusz, .wz-alert) .wz-karta[data-rama] { border-color: var(--k-rama); }
 /* Menu prawego kliku: tekst 15 px, wiersze 36 px, znak 18 px, kreski między grupami (D-081). Szkło tylko tu, bo menu pływa
    nad treścią (D-107). Każda pozycja ma w spoczynku lekkie tło (D-030), pod kursorem akcent 14%. Pozycja, która nic by
    nie zrobiła, jest przygaszona, a nie schowana (D-047). */
@@ -535,13 +613,20 @@ button.wz-przelacznik:disabled { cursor: default; opacity: .45; }
    bez znaku zakazu. Zachowanie daje jezyk.js dzieciom pojemnika z data-przestaw. */
 .wz-przestawiany { position: relative; z-index: 10; scale: 1.1; outline: 2px solid var(--wz-akcent); outline-offset: 2px; cursor: move; transition: scale var(--wz-czas-wcisniecie); }
 .wz-przestawianie, .wz-przestawianie * { cursor: move; user-select: none; -webkit-user-select: none; }
+[data-przestaw] > *, .wz-grupa-menu > * { -webkit-touch-callout: none; }
+/* Grupa (D-212): rzeczy upuszczone jedna na drugą chowają się pod kółkiem ⋯ na środku swojego miejsca w rzędzie, a kółko otwiera
+   małe menu z nimi, jedna pod drugą, równej szerokości. Cel upuszczenia rośnie i ma pierścień w akcencie, jak folder na iPhonie. */
+.wz-grupa { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.wz-grupa-menu { min-width: 160px; gap: 8px; padding: 8px; justify-items: stretch; }
+.wz-grupa-menu > * { margin: 0; }
+.wz-cel-grupy:not(.wz-grupa), .wz-grupa.wz-cel-grupy > .wz-kolko { scale: 1.06; outline: 2px solid var(--wz-akcent); outline-offset: 4px; transition: scale var(--wz-czas-wcisniecie); }
 /* Arkusz ruchomy (data-ruchomy): za górny pasek i uchwyt palec ciągnie, a nie przewija. Ukryte menu czeka na JezykWygladu.menu. */
 .wz-arkusz[data-ruchomy] > .gora, .wz-arkusz[data-ruchomy] .wz-uchwyt { touch-action: none; }
 .wz-menu[hidden] { display: none; }
 :is(.wz-arkusz, .wz-nota)[hidden] { display: none; }
 /* Arkusz pływający: stoi na środku okna nad treścią (D-072), a przesuwanie zostaje wolne, bo środek daje inset i margin, a nie translate. */
 .wz-arkusz.wz-plywa { position: fixed; inset: 0; z-index: 900; height: fit-content; margin: auto; }
-.wz-arkusz:not(:has(> .dol)) > .srodek { padding-bottom: var(--wz-odstep-skala-24); }
+.wz-arkusz:not(:has(> .dol)) > .srodek { padding-bottom: var(--wz-blok-wnetrze); }
 
 /* Ściąga „i” (D-079, D-058): w środku arkusza karty z małym nagłówkiem, w szerokim arkuszu dwie kolumny. Znaki stoją w jednej kolumnie
    tej samej szerokości, opisy zaczynają się w jednej linii, wiersze co 12 px. Klawisze w <kbd>. */
@@ -565,4 +650,9 @@ button.wz-przelacznik:disabled { cursor: default; opacity: .45; }
 .wz-blad, .wz-pole-z-nazwa > .wz-blad { font-size: var(--wz-litery-drugi-plan); line-height: 18px; color: var(--wz-blad); }
 [data-menu]:focus-visible { outline: 2px solid var(--wz-fokus); outline-offset: 2px; }
 @media (pointer: coarse) { .wz-pole, .wz-menu > [role="menuitem"] { min-height: var(--wz-rozmiar-przycisk-dotyk); } }
+
+/* Odsłanianie tekstu z dyktowania (data-odslon, jezyk.js albo samo odslona.js): warstwa na całe okno, bez klików; pasy w barwie tła pola jadą nad nowym tekstem. */
+.wz-odslon-warstwa { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 2147483000; }
+.wz-odslon { position: absolute; overflow: hidden; pointer-events: none; }
+.wz-odslon > div { position: absolute; will-change: transform; }
 

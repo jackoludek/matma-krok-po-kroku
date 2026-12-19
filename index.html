@@ -97,12 +97,18 @@ main.wz-siatka > .dol {
 .dol > .wz-przycisk { grid-column: 1 / -1; }
 .dol > .wz-kolko { grid-column: 1 / 3; justify-self: center; }
 .dol > .wz-kolko + .wz-pelny { grid-column: 3 / -1; }
+/* Rząd przestawiony (Dalej przed kółkiem): to samo miejsce w odbiciu. */
+.dol > .wz-pelny:first-child:not(:last-child) { grid-column: 1 / 11; }
+.dol > .wz-pelny:first-child + .wz-kolko { grid-column: 11 / -1; justify-self: center; }
+.akcje-pola { display: flex; align-items: center; gap: 8px; }
 @media (min-width: 600px) {
   main.wz-siatka > * { grid-column: 3 / 11; }
   main.wz-siatka > .dol { grid-column: 1 / -1; }
   .dol > .wz-przycisk { grid-column: 3 / 11; }
   .dol > .wz-kolko { grid-column: 3 / 4; }
   .dol > .wz-kolko + .wz-pelny { grid-column: 4 / 11; }
+  .dol > .wz-pelny:first-child:not(:last-child) { grid-column: 3 / 10; }
+  .dol > .wz-pelny:first-child + .wz-kolko { grid-column: 10 / 11; }
 }
 @media (min-width: 1000px) {
   main.wz-siatka > * { grid-column: 4 / 10; }
@@ -110,6 +116,8 @@ main.wz-siatka > .dol {
   .dol > .wz-przycisk { grid-column: 4 / 10; }
   .dol > .wz-kolko { grid-column: 4 / 5; }
   .dol > .wz-kolko + .wz-pelny { grid-column: 5 / 10; }
+  .dol > .wz-pelny:first-child:not(:last-child) { grid-column: 4 / 9; }
+  .dol > .wz-pelny:first-child + .wz-kolko { grid-column: 9 / 10; }
 }
 .spis { display: grid; gap: 8px; }
 /* Dopisek po prawej to drugi plan: zwykła grubość (kolor zostaje, bo drugi kolor tekstu na szarym przycisku ma mniej niż 4,5:1). */
@@ -279,10 +287,10 @@ let zKiro = false;
 const ekran = document.getElementById('ekran');
 const zapisz = () => { try { localStorage.setItem(KLUCZ, JSON.stringify(stan)); } catch (e) { } };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const przycisk = (akcja, napis, pelny) => '<button class="wz-przycisk' + (pelny ? ' wz-pelny' : '') + '" type="button" data-akcja="' + akcja + '"><span class="t">' + napis + '</span></button>';
+const przycisk = (akcja, napis, pelny) => '<button class="wz-przycisk' + (pelny ? ' wz-pelny' : '') + '" type="button" data-akcja="' + akcja + '" data-id="' + akcja + '"><span class="t">' + napis + '</span></button>';
 const wstecz = '<button class="wz-przycisk wz-kolko" type="button" data-akcja="cofnij" aria-label="Wróć" data-dymek="Wróć">' + WSTECZ + '</button>';
 const krokTeraz = () => KROKI[stan.krok - 1];
-const sekcja = (nazwa, tresc) => '<section class="sekcja"><h2 class="etykieta">' + nazwa + '</h2>' + tresc + '</section>';
+const sekcja = (nazwa, tresc, id) => '<section class="sekcja"' + (id ? ' data-id="' + id + '"' : '') + '><h2 class="etykieta">' + nazwa + '</h2>' + tresc + '</section>';
 
 function notatki() {
   let s = 'Matma Mai, ' + new Date().toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) + '\n';
@@ -338,10 +346,10 @@ function poleKiro(k) {
   return '<div class="wz-karta pudlo" data-pudlo="' + k.id + '">' +
     '<button class="uchwyt-pola" type="button" aria-label="Zmień wysokość pola" data-dymek="Przeciągnij, żeby zmienić wysokość">' + LUK + '</button>' +
     '<textarea data-pole="' + k.id + '" rows="2" aria-label="' + (zKiro ? 'Wiadomość do Kiro' : 'Jak poszło') + '" placeholder="' + (zKiro ? 'Jak poszło albo o co zapytać Kiro? Wpisz albo powiedz.' : 'Jak poszło? Wpisz albo powiedz.') + '">' + esc(stan.notatki[k.id] || '') + '</textarea>' +
-    '<div class="pudlo-dol"><span class="info" aria-live="polite"></span>' +
-    '<button class="wz-przycisk wz-kolko mik" type="button" data-akcja="mik" aria-label="Dyktuj" data-dymek="Dyktuj, na końcu powiedz „odbiór”">' + MIK + '</button>' +
-    (zKiro ? '<button class="wz-przycisk wz-kolko wyslij-k" type="button" data-akcja="zapytaj" aria-label="Wyślij do Kiro" data-dymek="Wyślij do Kiro (Enter)">' + STRZALKA + '</button>' : '') +
-    '</div></div><div class="watek" data-watek="' + k.id + '"></div>';
+    '<div class="pudlo-dol"><span class="info" aria-live="polite"></span><span class="akcje-pola" data-przestaw="pole">' +
+    '<button class="wz-przycisk wz-kolko mik" type="button" data-akcja="mik" data-id="mik" aria-label="Dyktuj" data-dymek="Dyktuj, na końcu powiedz „odbiór”">' + MIK + '</button>' +
+    (zKiro ? '<button class="wz-przycisk wz-kolko wyslij-k" type="button" data-akcja="zapytaj" data-id="wyslij" aria-label="Wyślij do Kiro" data-dymek="Wyślij do Kiro (Enter)">' + STRZALKA + '</button>' : '') +
+    '</span></div></div><div class="watek" data-watek="' + k.id + '"></div>';
 }
 function rysujWatek(id) {
   const w = ekran.querySelector('[data-watek="' + id + '"]');
@@ -383,18 +391,18 @@ const obrazStrony = (n, odp) => 'kartki/strona-' + String(n).padStart(2, '0') + 
 const LUPA = SVG('<circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/>');
 const nazwaStron = k => k.strony.length > 1 ? 'Strony ' + k.strony[0] + '–' + k.strony[k.strony.length - 1] : 'Strona ' + k.strony[0];
 const X = SVG('<path d="M4 4l8 8M12 4l-8 8"/>');
-const doSpisu = '<button class="wz-przycisk wz-kolko" type="button" data-akcja="spis" aria-label="Spis stron" data-dymek="Spis stron">' + WSTECZ + '</button>';
+const doSpisu = '<button class="wz-przycisk wz-kolko" type="button" data-akcja="spis" data-id="spis" aria-label="Spis stron" data-dymek="Spis stron">' + WSTECZ + '</button>';
 function rysuj() {
   let s;
   ekran.classList.toggle('szeroki', stan.krok > 0);
   if (stan.krok === 0) {
-    const wiersz = (k, i) => '<button class="wz-przycisk wz-wiersz" type="button" data-akcja="idz" data-krok="' + (i + 1) + '"><span class="t">' + nazwaStron(k) + ' · ' + k.nazwa + '</span><span class="drugi">' + k.krotko + '</span></button>';
-    const lista = f => '<div class="spis">' + KROKI.map((k, i) => f(k) ? wiersz(k, i) : '').join('') + '</div>';
-    s = '<div class="tresc">' + sekcja('Nauka, strony 1–7', lista(k => !k.klasowka)) + sekcja('Klasówki, strony 8–17', lista(k => k.klasowka)) + '</div>' +
-      '<div class="dol">' + przycisk('dalej', 'Zaczynamy od strony 1', true) + '</div>';
+    const wiersz = (k, i) => '<button class="wz-przycisk wz-wiersz" type="button" data-akcja="idz" data-krok="' + (i + 1) + '" data-id="' + k.id + '"><span class="t">' + nazwaStron(k) + ' · ' + k.nazwa + '</span><span class="drugi">' + k.krotko + '</span></button>';
+    const lista = (f, n) => '<div class="spis" data-przestaw="spis-' + n + '">' + KROKI.map((k, i) => f(k) ? wiersz(k, i) : '').join('') + '</div>';
+    s = '<div class="tresc" data-przestaw="start">' + sekcja('Nauka, strony 1–7', lista(k => !k.klasowka, 'nauka'), 'nauka') + sekcja('Klasówki, strony 8–17', lista(k => k.klasowka, 'klasowki'), 'klasowki') + '</div>' +
+      '<div class="dol" data-przestaw="dol-start">' + przycisk('dalej', 'Zaczynamy od strony 1', true) + '</div>';
   } else {
     const k = krokTeraz(), nast = KROKI[stan.krok], otw = rozwiniete.has(k.id);
-    const kartki = '<div class="kartki">' + k.strony.map(nr => { const ma = Z_ODP.includes(nr), on = ma && pokazane.has(nr); return '<div class="strona-k"><div class="nad-kartka">' + (ma ? '<button class="wz-przycisk odp-p" type="button" data-akcja="odpowiedzi" data-nr="' + nr + '" aria-pressed="' + on + '"><span class="t">' + (on ? 'Schowaj odpowiedzi' : 'Wpisz odpowiedzi') + '</span></button>' : '<span class="drugi">Odpowiedzi: w oknie klasówki, „Sprawdź”</span>') + '<button class="wz-przycisk wz-kolko" type="button" data-akcja="powieksz" data-nr="' + nr + '" aria-label="Powiększ stronę ' + nr + '" data-dymek="Powiększ stronę ' + nr + '">' + LUPA + '</button></div><button class="kartka' + (on ? ' z-odp' : '') + '" type="button" data-akcja="' + (ma ? 'odpowiedzi' : 'powieksz') + '" data-nr="' + nr + '" aria-label="' + (ma ? 'Wpisz albo schowaj odpowiedzi na stronie ' + nr : 'Powiększ stronę ' + nr) + '" data-dymek="' + (ma ? (on ? 'Schowaj odpowiedzi' : 'Wpisz odpowiedzi na niebiesko') : 'Powiększ stronę ' + nr) + '"><img src="' + obrazStrony(nr, on) + '" alt="Strona ' + nr + ' z wydruku" width="1240" height="1755"></button></div>'; }).join('') + '</div>';
+    const kartki = '<div class="kartki" data-id="kartki">' + k.strony.map(nr => { const ma = Z_ODP.includes(nr), on = ma && pokazane.has(nr); return '<div class="strona-k"><div class="nad-kartka" data-przestaw="nad-kartka">' + (ma ? '<button class="wz-przycisk odp-p" type="button" data-akcja="odpowiedzi" data-nr="' + nr + '" data-id="odp" aria-pressed="' + on + '"><span class="t">' + (on ? 'Schowaj odpowiedzi' : 'Wpisz odpowiedzi') + '</span></button>' : '<span class="drugi" data-id="odp">Odpowiedzi: w oknie klasówki, „Sprawdź”</span>') + '<button class="wz-przycisk wz-kolko" type="button" data-akcja="powieksz" data-nr="' + nr + '" data-id="lupa" aria-label="Powiększ stronę ' + nr + '" data-dymek="Powiększ stronę ' + nr + '">' + LUPA + '</button></div><button class="kartka' + (on ? ' z-odp' : '') + '" type="button" data-akcja="' + (ma ? 'odpowiedzi' : 'powieksz') + '" data-nr="' + nr + '" aria-label="' + (ma ? 'Wpisz albo schowaj odpowiedzi na stronie ' + nr : 'Powiększ stronę ' + nr) + '" data-dymek="' + (ma ? (on ? 'Schowaj odpowiedzi' : 'Wpisz odpowiedzi na niebiesko') : 'Powiększ stronę ' + nr) + '"><img src="' + obrazStrony(nr, on) + '" alt="Strona ' + nr + ' z wydruku" width="1240" height="1755"></button></div>'; }).join('') + '</div>';
     const dlaCiebie = '<button class="wz-przycisk wz-wiersz rozwin" type="button" data-akcja="rozwin" aria-expanded="' + otw + '" aria-controls="odp-' + k.id + '"><span class="t">' + (k.kartka ? 'Wyjaśnienie i odpowiedzi' : 'Wyjaśnienie i podpowiedź') + '</span>' + W_DOL + '</button>' +
       '<div class="wz-karta dla-ciebie" id="odp-' + k.id + '"' + (otw ? '' : ' hidden') + '>' +
       (k.znaczy ? '<p><b>Co to znaczy:</b> ' + k.znaczy + '</p>' : '') + (k.jak ? '<p><b>Jak wytłumaczyć:</b> ' + k.jak + '</p>' : '') +
@@ -402,20 +410,21 @@ function rysuj() {
       (k.klasowka ? '<p><b>Odpowiedzi:</b> w oknie klasówki, w trybie „Sprawdź”.</p>' : '') +
       '<p><b>Nie idzie:</b> ' + k.nieIdzie + '</p></div>';
     s = '<div class="tresc"><div class="gdzie"><span>' + nazwaStron(k) + ' z ' + ILE_STRON + ' · ' + k.nazwa + '</span></div>' +
-      '<div class="uklad">' +
-      sekcja('Daj Mai przeczytać', '<div class="wz-karta zdanie"><span class="tekst">' + twarde(k.zdanie) + '</span>' + zofiaGuzik(k) + '</div>') +
-      sekcja('Co robicie', '<div class="potem">' + k.potem + '</div>' + (k.klasowka ? '<a class="wz-przycisk klas" href="klasowki3.html?grupa=' + k.klasowka + '"><span class="t">Otwórz klasówkę ' + k.klasowka + ' i licz punkty</span></a>' : '')) +
+      '<div class="uklad" data-przestaw="krok">' +
+      sekcja('Daj Mai przeczytać', '<div class="wz-karta zdanie"><span class="tekst">' + twarde(k.zdanie) + '</span>' + zofiaGuzik(k) + '</div>', 'czytaj') +
+      sekcja('Co robicie', '<div class="potem">' + k.potem + '</div>' + (k.klasowka ? '<a class="wz-przycisk klas" href="klasowki3.html?grupa=' + k.klasowka + '"><span class="t">Otwórz klasówkę ' + k.klasowka + ' i licz punkty</span></a>' : ''), 'robicie') +
       kartki +
-      sekcja('Tylko dla Ciebie', dlaCiebie) +
-      (zKiro ? sekcja('Pytanie do Kiro', poleKiro(k)) : poleKiro(k)) +
+      sekcja('Tylko dla Ciebie', dlaCiebie, 'dla-ciebie') +
+      (zKiro ? sekcja('Pytanie do Kiro', poleKiro(k), 'kiro') : '<div class="sekcja" data-id="kiro">' + poleKiro(k) + '</div>') +
       '</div></div>' +
-      '<div class="dol">' + doSpisu + przycisk('dalej', nast ? 'Dalej: ' + nazwaStron(nast).toLowerCase() : 'Spis stron', true) + '</div>';
+      '<div class="dol" data-przestaw="dol">' + doSpisu + przycisk('dalej', nast ? 'Dalej: ' + nazwaStron(nast).toLowerCase() : 'Spis stron', true) + '</div>';
   }
   if (M.slucha) mowaStop('');
   zofiaCisza();
   ekran.innerHTML = s;
   const t = ekran.querySelector('textarea'); if (t) dopasuj(t);
   if (stan.krok > 0) rysujWatek(krokTeraz().id);
+  przywrocWszystkie();
 }
 function przelacz(nr) {
   const on = !pokazane.has(nr); if (on) pokazane.add(nr); else pokazane.delete(nr);
@@ -948,88 +957,43 @@ ekran.addEventListener('keydown', e => {
   else if (e.key === 'Home') { e.preventDefault(); stan.wysPola = 0; zapisz(); dopasuj(t); }
 });
 
-// ---------- Kolejność ćwiczeń na starcie: przytrzymaj i przeciągnij, Alt i strzałka, Ctrl+Z cofa ----------
-const P = { el: null, ruszyl: false, czekaj: null, palec: false, przed: null };
-const kontenerLinkow = () => ekran.querySelector('.linki');
-const kolejnoscTeraz = () => [...ekran.querySelectorAll('.linki > [data-id]')].map(e => e.dataset.id);
-const historiaK = [], ponowK = [];
-const zapiszKolejnosc = lista => { try { localStorage.setItem(KOLEJNOSC, JSON.stringify(lista)); } catch (e) { } };
-function przestawione(przed, ruchCzlowieka) {
-  const po = kolejnoscTeraz(); if (przed.join() === po.join()) return;
-  zapiszKolejnosc(po);
-  if (ruchCzlowieka) { historiaK.push(przed); ponowK.length = 0; if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => cofnijKolejnosc(), 'Cofnij'); }
-}
-function ulozKolejnosc(lista) { zapiszKolejnosc(lista); if (stan.krok === 0) rysuj(); }
-function cofnijKolejnosc() { const p = historiaK.pop(); if (!p) return false; ponowK.push(kolejnoscTeraz()); ulozKolejnosc(p); return true; }
-function ponowKolejnosc() { const p = ponowK.pop(); if (!p) return false; historiaK.push(kolejnoscTeraz()); ulozKolejnosc(p); return true; }
-// Reszta rozsuwa się płynnie: przed zmianą zapamiętane miejsca, po zmianie ruch od starego do nowego (200 ms).
-function plynnie(k, zmiana, pomin) {
-  const el = [...k.children], przed = new Map(el.map(e => [e, e.offsetTop]));
-  zmiana();
-  for (const e of el) { if (e === pomin) continue; const dy = przed.get(e) - e.offsetTop; if (dy) e.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' }); }
-}
-function zacznijCiagnac() {
-  P.ruszyl = true; P.o0 = P.el.offsetTop;
-  P.el.classList.add('przeciagany'); kontenerLinkow().classList.add('przestawianie');
-}
-function ciagnij(y) {
-  const k = kontenerLinkow(); if (!k) return;
-  const gora = k.getBoundingClientRect().top - k.offsetTop;
-  const inne = [...k.children].filter(e => e !== P.el);
-  const i = inne.filter(e => gora + e.offsetTop + e.offsetHeight / 2 < y).length;
-  const cel = inne[i] || null;
-  if (P.el.nextElementSibling !== cel || (cel === null && k.lastElementChild !== P.el)) plynnie(k, () => k.insertBefore(P.el, cel), P.el);
-  P.el.style.transform = 'translateY(' + (y - P.y0 - (P.el.offsetTop - P.o0)) + 'px)';
-}
-function puscCiagniety() {
-  clearTimeout(P.czekaj); P.czekaj = null;
-  const el = P.el; P.el = null;
-  if (!el || !P.ruszyl) { P.ruszyl = false; return; }
-  P.ruszyl = false;
-  const zostalo = el.style.transform; el.style.transform = '';
-  el.classList.remove('przeciagany'); const k = kontenerLinkow(); if (k) k.classList.remove('przestawianie');
-  if (zostalo) el.animate([{ transform: zostalo }, { transform: 'none' }], { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' });
-  przestawione(P.przed, true);
-  const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
-  addEventListener('click', stop, { capture: true, once: true });
-  setTimeout(() => removeEventListener('click', stop, { capture: true }), 60);
-}
-ekran.addEventListener('pointerdown', e => {
-  const el = e.target.closest('.linki > [data-id]'); if (!el || e.button > 0) return;
-  Object.assign(P, { el, x0: e.clientX, y0: e.clientY, ruszyl: false, palec: e.pointerType !== 'mouse', przed: kolejnoscTeraz() });
-  clearTimeout(P.czekaj);
-  P.czekaj = setTimeout(() => { if (P.el && !P.ruszyl) zacznijCiagnac(); }, 500);
-});
-ekran.addEventListener('dragstart', e => { if (e.target.closest && e.target.closest('.linki')) e.preventDefault(); });
-addEventListener('pointermove', e => {
-  if (!P.el) return;
-  if (!P.ruszyl) {
-    const odl = Math.hypot(e.clientX - P.x0, e.clientY - P.y0);
-    if (P.palec) { if (odl > 10) { clearTimeout(P.czekaj); P.el = null; } return; }
-    if (odl < 8) return;
-    clearTimeout(P.czekaj); zacznijCiagnac();
+// ---------- Przestawianie jak w systemie (zasada 10 rdzenia wyglądu; Jacek, 19.12.2026: „Wszystko da się przestawiać”) ----------
+// Klocek Wzornika (jezyk.js) przestawia każdy pojemnik z data-przestaw: myszą po ruchu poza 4 px, palcem po czasie przytrzymania z systemu
+// (iPad i iPhone 0,5 s), z klawiatury Alt+strzałką, i zapisuje kolejność w pamięci strony (wz-przestaw:<nazwa>). Strona stawia ją po każdym
+// rysowaniu, a Cofnij (6 s) i Ctrl+Z / Ctrl+Y robi z własnej historii przestawień. Przestawiają się: sekcje startu i obie listy stron,
+// sekcje kroku (kartka, zdanie, co robicie, wyjaśnienie, pole), przyciski nad kartką, mikrofon i strzałka w polu, rząd na dole.
+const OSTATNIA = new Map(), historiaP = [], ponowP = [];
+const ulozenie = p => [...p.children].map(e => e.dataset.id);
+function przywrocWszystkie() {
+  // Pierwsze rysowanie idzie przed klockiem (jezyk.js ma defer): kolejność staje, gdy klocek się wczyta.
+  if (!window.JezykWygladu || !JezykWygladu.przywrocKolejnosc) { document.addEventListener('DOMContentLoaded', przywrocWszystkie, { once: true }); return; }
+  for (const p of ekran.querySelectorAll('[data-przestaw]')) {
+    if (window.JezykWygladu && JezykWygladu.przywrocKolejnosc) JezykWygladu.przywrocKolejnosc(p);
+    OSTATNIA.set(p.dataset.przestaw, ulozenie(p));
   }
-  ciagnij(e.clientY);
+}
+function ustawKolejnosc(nazwa, lista) {
+  try { localStorage.setItem('wz-przestaw:' + nazwa, JSON.stringify(lista)); } catch (e) { }
+  for (const p of ekran.querySelectorAll('[data-przestaw="' + nazwa + '"]')) JezykWygladu.przywrocKolejnosc(p);
+  OSTATNIA.set(nazwa, lista);
+}
+ekran.addEventListener('wz-przestaw', e => {
+  const p = e.target.closest && e.target.closest('[data-przestaw]'); if (!p) return;
+  const nazwa = p.dataset.przestaw, po = ulozenie(p), przed = OSTATNIA.get(nazwa);
+  OSTATNIA.set(nazwa, po);
+  // Ten sam rząd nad kilkoma kartkami (klasówka ma dwie strony) dostaje tę samą kolejność od razu.
+  for (const q of ekran.querySelectorAll('[data-przestaw="' + nazwa + '"]')) if (q !== p) JezykWygladu.przywrocKolejnosc(q);
+  if (!przed || przed.join() === po.join()) return;
+  historiaP.push({ nazwa, przed, po }); ponowP.length = 0;
+  if (window.JezykWygladu && JezykWygladu.cofnij) JezykWygladu.cofnij(() => cofnijPrzestawienie(), 'Cofnij');
 });
-addEventListener('touchmove', e => { if (P.el && P.ruszyl) { e.preventDefault(); const t = e.touches[0]; if (t) ciagnij(t.clientY); } }, { passive: false });
-addEventListener('pointerup', puscCiagniety);
-addEventListener('pointercancel', puscCiagniety);
-ekran.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.linki')) e.preventDefault(); });
-ekran.addEventListener('keydown', e => {
-  if (!e.altKey || !(e.key === 'ArrowUp' || e.key === 'ArrowDown')) return;
-  const el = e.target.closest && e.target.closest('.linki > [data-id]'); if (!el) return;
-  e.preventDefault();
-  const k = kontenerLinkow(), lista = [...k.children], i = lista.indexOf(el), j = i + (e.key === 'ArrowUp' ? -1 : 1);
-  if (j < 0 || j >= lista.length) return;
-  const przed = kolejnoscTeraz();
-  plynnie(k, () => k.insertBefore(el, j < i ? lista[j] : lista[j].nextSibling));
-  el.focus(); przestawione(przed, true);
-});
+function cofnijPrzestawienie() { const k = historiaP.pop(); if (!k) return false; ponowP.push(k); ustawKolejnosc(k.nazwa, k.przed); return true; }
+function ponowPrzestawienie() { const k = ponowP.pop(); if (!k) return false; historiaP.push(k); ustawKolejnosc(k.nazwa, k.po); return true; }
 document.addEventListener('keydown', e => {
-  if (stan.krok !== 0 || !(e.ctrlKey || e.metaKey) || e.altKey || (e.target.closest && e.target.closest('textarea, input'))) return;
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || (e.target.closest && e.target.closest('textarea, input'))) return;
   const kl = e.key.toLowerCase();
-  if (kl === 'z' && !e.shiftKey) { if (cofnijKolejnosc()) e.preventDefault(); }
-  else if (kl === 'y' || (kl === 'z' && e.shiftKey)) { if (ponowKolejnosc()) e.preventDefault(); }
+  if (kl === 'z' && !e.shiftKey) { if (cofnijPrzestawienie()) e.preventDefault(); }
+  else if (kl === 'y' || (kl === 'z' && e.shiftKey)) { if (ponowPrzestawienie()) e.preventDefault(); }
 });
 rysuj();
 // W aplikacji na laptopie serwer odpowiada na /api/stan: wtedy pole rozmawia z Kiro, a czekające odpowiedzi śledzimy dalej.
